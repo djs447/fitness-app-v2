@@ -1,0 +1,5 @@
+# The four local development processes, started together by scripts/dev.sh.
+django: cd backend && poetry run python manage.py runserver 8000
+worker: cd backend && poetry run celery -A config worker --loglevel info
+beat: cd backend && poetry run celery -A config beat --loglevel info --schedule var/celerybeat-schedule
+vite: cd frontend && npm run dev
