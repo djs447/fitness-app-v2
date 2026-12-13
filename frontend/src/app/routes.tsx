@@ -3,20 +3,32 @@ import type { RouteObject } from "react-router";
 import { RequireSignedIn } from "@/features/auth/components/require-signed-in";
 import { SignInPage } from "@/features/auth/pages/sign-in-page";
 import { FeedPage } from "@/features/feed/pages/feed-page";
-import { RouteErrorPage } from "@/shared/components/route-error-page";
+
+import { AppLayout } from "./layouts/app-layout";
+import { PublicLayout } from "./layouts/public-layout";
+import { RouteErrorPage } from "./route-error-page";
 
 /**
  * The one route table. Only sign-up, sign-in, Email verification and password
- * reset are public; every other route sits under RequireSignedIn (FR-AUTH-009).
+ * reset are public, in the visitor layout; every other route sits under
+ * RequireSignedIn (FR-AUTH-009), in the signed-in layout.
  */
 export const routes: RouteObject[] = [
   {
     errorElement: <RouteErrorPage />,
     children: [
-      { path: "/sign-in", element: <SignInPage /> },
+      {
+        element: <PublicLayout />,
+        children: [{ path: "/sign-in", element: <SignInPage /> }],
+      },
       {
         element: <RequireSignedIn />,
-        children: [{ path: "/", element: <FeedPage /> }],
+        children: [
+          {
+            element: <AppLayout />,
+            children: [{ path: "/", element: <FeedPage /> }],
+          },
+        ],
       },
     ],
   },
