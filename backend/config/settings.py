@@ -140,6 +140,10 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    # Name shared enums after the domain, not the field that first used them.
+    "ENUM_NAME_OVERRIDES": {
+        "SignInErrorCodeEnum": "accounts.constants.SignInErrorCode",
+    },
 }
 
 # ---- Files --------------------------------------------------------------------

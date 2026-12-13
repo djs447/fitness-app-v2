@@ -133,13 +133,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * @description * `invalid_credentials` - Username, Email or password is incorrect.
-         *     * `email_not_verified` - Verify your Email before signing in.
-         *     * `rate_limited` - Too many failed sign-in attempts. Try again later.
-         * @enum {string}
-         */
-        CodeEnum: "invalid_credentials" | "email_not_verified" | "rate_limited";
         /** @description The signed-in User's own account, as the SPA needs it to start. */
         CurrentUser: {
             readonly id: number;
@@ -151,11 +144,18 @@ export interface components {
         };
         /** @description Why a sign-in was refused, and how long to wait when rate-limited. */
         SignInError: {
-            code: components["schemas"]["CodeEnum"];
+            code: components["schemas"]["SignInErrorCodeEnum"];
             detail: string;
             /** @description Seconds to wait before trying again. Only when rate-limited. */
             retry_after?: number;
         };
+        /**
+         * @description * `invalid_credentials` - Username, Email or password is incorrect.
+         *     * `email_not_verified` - Verify your Email before signing in.
+         *     * `rate_limited` - Too many failed sign-in attempts. Try again later.
+         * @enum {string}
+         */
+        SignInErrorCodeEnum: "invalid_credentials" | "email_not_verified" | "rate_limited";
         /** @description The credentials a visitor signs in with (FR-AUTH-003). */
         SignInRequest: {
             /** @description A Username or an Email. */
