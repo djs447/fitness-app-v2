@@ -158,6 +158,16 @@ STORAGES = {
     },
 }
 
+# ---- Cache --------------------------------------------------------------------
+
+# Shared by every process, so the sign-in rate limits (NFR-SEC-003) hold across them.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("REDIS_CACHE_URL"),
+    },
+}
+
 # ---- Celery -------------------------------------------------------------------
 
 CELERY_BROKER_URL: str = env("CELERY_BROKER_URL")
