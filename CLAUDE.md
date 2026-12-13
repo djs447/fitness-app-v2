@@ -15,11 +15,24 @@ One monorepo:
 
 | Path | What | Tooling |
 | --- | --- | --- |
-| `backend/` | Django 5.2 LTS + Django REST Framework, Python 3.13 | Poetry, pytest + pytest-django + factory_boy, Ruff, mypy with django-stubs and djangorestframework-stubs |
-| `frontend/` | React + TypeScript single-page app, Node 26 | npm, Vite, Vitest + React Testing Library, ESLint + Prettier |
+| `backend/` | Django 5.2 LTS + Django REST Framework, Python 3.13 | Poetry, pytest + pytest-django + factory_boy, Ruff, mypy with django-stubs and djangorestframework-stubs, honcho (dev runner) |
+| `frontend/` | React + TypeScript single-page app, Node 26 | npm, Vite, Vitest + React Testing Library + MSW, ESLint (typescript-eslint, jsx-a11y) + Prettier |
 | `CONTEXT.md`, `docs/adr/` | Glossary and decisions | |
 
 Supporting services: PostgreSQL 18, plus Celery with a Redis 8 broker.
+
+Libraries the stack relies on beyond the framework:
+
+- `argon2-cffi`: Argon2 password hashing, listed first in `PASSWORD_HASHERS` (NFR-SEC-002).
+- `django-stubs-ext`: its `monkeypatch()` in settings lets Django's generic classes take type arguments at runtime, e.g. `UserAdmin[User]`. A runtime dependency, not dev-only.
+- `openapi-fetch`: the frontend's one HTTP client, `src/api/client.ts`, typed from `schema.d.ts`.
+- `msw`: mocks the API in frontend tests. Add handlers per test with `server.use(...)`; unhandled requests fail the test.
+
+Version pins held back on purpose. Raise each only when the blocker is gone:
+
+- **TypeScript 5.x, not 7:** typescript-eslint and openapi-typescript do not support TypeScript 7 yet.
+- **ESLint 9, not 10:** eslint-plugin-jsx-a11y does not support ESLint 10 yet.
+- **django-stubs 6.x:** required by the current djangorestframework-stubs; it still covers Django 5.2.
 
 Django apps, each owning one slice of the domain:
 
@@ -43,6 +56,8 @@ A full dev setup runs four processes:
 - A Celery worker
 - Celery beat, for scheduled cleanup
 - The Vite dev server, which proxies `/api` to Django so the browser sees one origin
+
+`scripts/dev.sh` starts all four from `Procfile.dev`. The app is then at http://localhost:5173.
 
 ## Rules the whole codebase keeps
 
