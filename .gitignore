@@ -1,5 +1,6 @@
 CLAUDE.local.md
 settings.local.json
+.vscode
 
 # Secrets and local environment files
 .env
