@@ -54,6 +54,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/sign-in/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Sign the User in, or say why not.
+         *
+         *     Args:
+         *         request: Carries the identifier and password.
+         *
+         *     Returns:
+         *         The signed-in User's account, or a refusal with its code.
+         */
+        post: operations["accounts_sign_in_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/sign-out/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Sign the User out.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *
+         *     Returns:
+         *         An empty 204 response.
+         */
+        post: operations["accounts_sign_out_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/": {
         parameters: {
             query?: never;
@@ -83,14 +133,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description * `invalid_credentials` - Username, Email or password is incorrect.
+         *     * `email_not_verified` - Verify your Email before signing in.
+         *     * `rate_limited` - Too many failed sign-in attempts. Try again later.
+         * @enum {string}
+         */
+        CodeEnum: "invalid_credentials" | "email_not_verified" | "rate_limited";
         /** @description The signed-in User's own account, as the SPA needs it to start. */
         CurrentUser: {
             readonly id: number;
-            /** @description Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only. */
+            /** @description 150 characters or fewer. Letters, numbers and . + - _ only. */
             readonly username: string;
         };
         Health: {
             status: string;
+        };
+        /** @description Why a sign-in was refused, and how long to wait when rate-limited. */
+        SignInError: {
+            code: components["schemas"]["CodeEnum"];
+            detail: string;
+            /** @description Seconds to wait before trying again. Only when rate-limited. */
+            retry_after?: number;
+        };
+        /** @description The credentials a visitor signs in with (FR-AUTH-003). */
+        SignInRequest: {
+            /** @description A Username or an Email. */
+            identifier: string;
+            password: string;
         };
     };
     responses: never;
@@ -135,6 +205,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CurrentUser"];
                 };
+            };
+        };
+    };
+    accounts_sign_in_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+                "multipart/form-data": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentUser"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInError"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInError"];
+                };
+            };
+        };
+    };
+    accounts_sign_out_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

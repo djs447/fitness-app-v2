@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from accounts.constants import SignInErrorCode
 from accounts.models import User
 
 
@@ -10,3 +11,20 @@ class CurrentUserSerializer(serializers.ModelSerializer[User]):
         model = User
         fields = ("id", "username")
         read_only_fields = fields
+
+
+class SignInSerializer(serializers.Serializer[None]):
+    """The credentials a visitor signs in with (FR-AUTH-003)."""
+
+    identifier = serializers.CharField(max_length=254, help_text="A Username or an Email.")
+    password = serializers.CharField(max_length=4096, trim_whitespace=False, write_only=True)
+
+
+class SignInErrorSerializer(serializers.Serializer[None]):
+    """Why a sign-in was refused, and how long to wait when rate-limited."""
+
+    code = serializers.ChoiceField(choices=SignInErrorCode.choices)
+    detail = serializers.CharField()
+    retry_after = serializers.IntegerField(
+        required=False, help_text="Seconds to wait before trying again. Only when rate-limited."
+    )
