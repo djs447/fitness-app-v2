@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 
 import { RequireSignedIn } from "@/features/auth/components/require-signed-in";
+import { RegisterPage } from "@/features/auth/pages/register-page";
 import { SignInPage } from "@/features/auth/pages/sign-in-page";
 import { FeedPage } from "@/features/feed/pages/feed-page";
 
@@ -19,7 +20,10 @@ export const routes: RouteObject[] = [
     children: [
       {
         element: <PublicLayout />,
-        children: [{ path: "/sign-in", element: <SignInPage /> }],
+        children: [
+          { path: "/sign-in", element: <SignInPage /> },
+          { path: "/register", element: <RegisterPage /> },
+        ],
       },
       {
         element: <RequireSignedIn />,
