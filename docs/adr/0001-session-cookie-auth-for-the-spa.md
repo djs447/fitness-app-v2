@@ -1,0 +1,3 @@
+# Session cookies, not JWTs, authenticate the SPA
+
+The React SPA authenticates to the Django API with Django's own session cookie and CSRF token. The SPA and API share one origin: in development Vite proxies `/api` to Django, and in production both are served from the same host. We chose this over JWTs held by the frontend because the SRD requires that sign-out ends the session (FR-AUTH-006), that sessions expire after 2 weeks idle (NFR-SEC-004), and that access changes take effect at once. Server-side sessions give all three with no token revocation list. The cost: the API is tied to cookie-capable clients on the same origin, so a future native app (FUT-011) will need a separate token scheme alongside this one.
