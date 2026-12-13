@@ -1,0 +1,35 @@
+"""Tests for the accounts API: the current-User endpoint and the CSRF cookie."""
+
+import pytest
+from django.conf import settings
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from accounts.models import User
+
+
+@pytest.mark.django_db
+def test_visitor_is_refused_the_current_user(api_client: APIClient) -> None:
+    """A visitor who is not signed in gets no account data."""
+    # FR-AUTH-009
+    response = api_client.get(reverse("accounts:me"))
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+def test_signed_in_user_gets_their_own_account(signed_in_client: APIClient, user: User) -> None:
+    """The signed-in User receives their own id and Username."""
+    response = signed_in_client.get(reverse("accounts:me"))
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == {"id": user.pk, "username": user.username}
+
+
+@pytest.mark.django_db
+def test_csrf_endpoint_sets_the_csrf_cookie_for_a_visitor(api_client: APIClient) -> None:
+    """The SPA can fetch a CSRF cookie before it signs in."""
+    response = api_client.get(reverse("accounts:csrf"))
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert settings.CSRF_COOKIE_NAME in response.cookies

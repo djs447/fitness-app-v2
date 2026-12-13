@@ -1,0 +1,46 @@
+"""Shared pytest fixtures for the API tests."""
+
+import pytest
+from rest_framework.test import APIClient
+
+from accounts.models import User
+from tests.factories import UserFactory
+
+
+@pytest.fixture
+def api_client() -> APIClient:
+    """Return an API client with no signed-in User.
+
+    Returns:
+        A DRF test client that enforces CSRF checks, like a browser would.
+    """
+    return APIClient(enforce_csrf_checks=True)
+
+
+@pytest.fixture
+def user(db: None) -> User:
+    """Return a saved User built by UserFactory.
+
+    Args:
+        db: pytest-django's fixture that enables database access.
+
+    Returns:
+        A persisted User with the factory's default password.
+    """
+    created: User = UserFactory.create()
+    return created
+
+
+@pytest.fixture
+def signed_in_client(api_client: APIClient, user: User) -> APIClient:
+    """Return an API client signed in as `user` through a real session.
+
+    Args:
+        api_client: The anonymous client to sign in.
+        user: The User to sign in as.
+
+    Returns:
+        The same client, now carrying the User's session cookie.
+    """
+    api_client.force_login(user)
+    return api_client
