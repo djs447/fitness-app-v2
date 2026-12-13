@@ -33,3 +33,16 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+# Python tool caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Backend local data: private .FIT file storage, collected static files, Celery beat schedule
+backend/var/
+celerybeat-schedule*
+
+# Frontend
+coverage/
