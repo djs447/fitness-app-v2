@@ -190,6 +190,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workouts/feed/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The Feed: the viewer's own Workouts and those of Users they follow, 20 at a time.
+         *
+         *     Ordered by start time, newest first, and paged by keyset so new Workouts
+         *     never shift a page (FR-FEED-002, FR-FEED-003, FR-FEED-004).
+         */
+        get: operations["workouts_feed_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workouts/mine/": {
         parameters: {
             query?: never;
@@ -689,6 +711,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityType"][];
+                };
+            };
+        };
+    };
+    workouts_feed_list: {
+        parameters: {
+            query?: {
+                /** @description Where the page starts: the next link of the page before. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedWorkoutList"];
                 };
             };
         };
