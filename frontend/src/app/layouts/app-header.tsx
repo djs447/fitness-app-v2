@@ -1,4 +1,4 @@
-import { CircleUser, LogOut, Menu } from "lucide-react";
+import { CircleUser, LogOut, Menu, NotebookPen, Plus } from "lucide-react";
 import { Link, NavLink } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -62,11 +62,43 @@ export function AppHeader() {
             ))}
           </ul>
         </nav>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <AddWorkoutMenu />
           <AccountMenu />
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * The "+" menu for adding a Workout (FR-FEED-001). FIT Upload joins Manual
+ * Entry here once uploads exist.
+ */
+function AddWorkoutMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Add Workout"
+          className="text-brand-foreground hover:bg-brand-hover hover:text-brand-foreground focus-visible:ring-brand-accent"
+        >
+          <Plus aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel>Add Workout</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/workouts/new">
+            <NotebookPen aria-hidden="true" />
+            Enter manually
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

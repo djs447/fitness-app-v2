@@ -5,6 +5,20 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 
 import { server } from "./server";
 
+// jsdom has no ResizeObserver; Radix radios and checkboxes measure themselves
+// with it. Nothing in jsdom ever resizes, so a stub that never calls back is exact.
+globalThis.ResizeObserver = class {
+  observe() {
+    // Never resizes.
+  }
+  unobserve() {
+    // Never resizes.
+  }
+  disconnect() {
+    // Never resizes.
+  }
+};
+
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
 });

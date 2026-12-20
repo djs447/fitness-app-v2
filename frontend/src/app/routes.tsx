@@ -4,6 +4,10 @@ import { RequireSignedIn } from "@/features/auth/components/require-signed-in";
 import { RegisterPage } from "@/features/auth/pages/register-page";
 import { SignInPage } from "@/features/auth/pages/sign-in-page";
 import { FeedPage } from "@/features/feed/pages/feed-page";
+import { EditWorkoutPage } from "@/features/workouts/pages/edit-workout-page";
+import { MyWorkoutsPage } from "@/features/workouts/pages/my-workouts-page";
+import { NewWorkoutPage } from "@/features/workouts/pages/new-workout-page";
+import { WorkoutPage } from "@/features/workouts/pages/workout-page";
 
 import { AppLayout } from "./layouts/app-layout";
 import { PublicLayout } from "./layouts/public-layout";
@@ -30,7 +34,16 @@ export const routes: RouteObject[] = [
         children: [
           {
             element: <AppLayout />,
-            children: [{ path: "/", element: <FeedPage /> }],
+            children: [
+              { path: "/", element: <FeedPage /> },
+              { path: "/workouts", element: <MyWorkoutsPage /> },
+              { path: "/workouts/new", element: <NewWorkoutPage /> },
+              { path: "/workouts/:workoutId", element: <WorkoutPage /> },
+              {
+                path: "/workouts/:workoutId/edit",
+                element: <EditWorkoutPage />,
+              },
+            ],
           },
         ],
       },
