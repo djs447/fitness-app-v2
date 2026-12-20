@@ -1,0 +1,110 @@
+from typing import cast
+
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework import generics
+from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.serializers import ListSerializer
+from rest_framework.views import APIView
+
+from accounts.models import User
+from social.managers.access import WorkoutAccess
+from workouts.activity_types import ACTIVITY_TYPES, ActivityType
+from workouts.api.pagination import StartTimeKeysetPagination
+from workouts.api.permissions import IsOwnerOrReadOnly
+from workouts.managers.workouts import WorkoutQuerySet
+from workouts.models import Workout
+from workouts.serializers import (
+    ActivityTypeSerializer,
+    ManualEntrySerializer,
+    WorkoutSerializer,
+)
+
+
+class ActivityTypeListView(APIView):
+    """Serves every Activity Type definition, so the SPA keeps no copy (FR-MET-002)."""
+
+    @extend_schema(responses=ActivityTypeSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        """List the Activity Types in menu order.
+
+        Args:
+            request: The signed-in User's request.
+
+        Returns:
+            Every definition.
+        """
+        serializer = ListSerializer[list[ActivityType]](
+            list(ACTIVITY_TYPES.values()), child=ActivityTypeSerializer()
+        )
+        return Response(serializer.data)
+
+
+@extend_schema_view(
+    post=extend_schema(request=ManualEntrySerializer, responses={201: WorkoutSerializer})
+)
+class WorkoutCreateView(generics.CreateAPIView[Workout]):
+    """Creates a Manual Entry Workout for the signed-in User (FR-WKT-010)."""
+
+    serializer_class = ManualEntrySerializer
+
+
+@extend_schema_view(patch=extend_schema(request=ManualEntrySerializer, responses=WorkoutSerializer))
+class WorkoutDetailView(generics.RetrieveUpdateDestroyAPIView[Workout]):
+    """Reads one Workout the viewer may see; its owner can also edit or delete it."""
+
+    serializer_class = WorkoutSerializer
+    permission_classes = (IsAuthenticated, IsOwnerOrReadOnly)
+    # Every edit sends the whole form; PUT adds nothing over PATCH.
+    http_method_names = ("get", "patch", "delete", "head", "options")
+
+    def get_serializer_class(self) -> type[WorkoutSerializer | ManualEntrySerializer]:
+        """Read with WorkoutSerializer; edit through the Manual Entry rules.
+
+        Returns:
+            The serializer for this request's method.
+        """
+        return WorkoutSerializer if self.request.method in SAFE_METHODS else ManualEntrySerializer
+
+    def get_queryset(self) -> WorkoutQuerySet:
+        """Start from the Workouts the viewer may see, so others answer 404.
+
+        Returns:
+            The viewer's visible Workouts.
+        """
+        return WorkoutAccess.visible_to(cast(User, self.request.user)).with_owner()
+
+
+class MyWorkoutListView(generics.ListAPIView[Workout]):
+    """My Workouts: the signed-in User's own Workouts, 20 at a time (FR-FEED-008)."""
+
+    serializer_class = WorkoutSerializer
+    pagination_class = StartTimeKeysetPagination
+
+    def get_queryset(self) -> WorkoutQuerySet:
+        """Start from the viewer's own Workouts.
+
+        Returns:
+            Every Workout the signed-in User owns.
+        """
+        return Workout.objects.filter(owner=cast(User, self.request.user)).with_owner()
+
+    def list(self, request: Request) -> Response:
+        """Return one page, with unfinished uploads above the first.
+
+        Processing and Failed Workouts have no start time to page by, and there
+        are only ever a few, so they all come with the first page (FR-WKT-008).
+
+        Args:
+            request: The request, with an optional page cursor.
+
+        Returns:
+            The page and the link to the next one.
+        """
+        own = self.get_queryset()
+        paginator = cast(StartTimeKeysetPagination, self.paginator)
+        page = paginator.paginate_queryset(own.ready(), request)
+        if paginator.is_first_page:
+            page = [*own.unfinished().order_by("-created_at", "-id"), *page]
+        return paginator.get_paginated_response(self.get_serializer(page, many=True).data)

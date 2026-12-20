@@ -43,7 +43,7 @@ export interface paths {
          *         request: The incoming request, carrying the session's User.
          *
          *     Returns:
-         *         The User's id and Username.
+         *         The User's account and preferences.
          */
         get: operations["accounts_me_retrieve"];
         put?: never;
@@ -129,19 +129,238 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workouts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Creates a Manual Entry Workout for the signed-in User (FR-WKT-010). */
+        post: operations["workouts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workouts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reads one Workout the viewer may see; its owner can also edit or delete it. */
+        get: operations["workouts_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Reads one Workout the viewer may see; its owner can also edit or delete it. */
+        delete: operations["workouts_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Reads one Workout the viewer may see; its owner can also edit or delete it. */
+        patch: operations["workouts_partial_update"];
+        trace?: never;
+    };
+    "/api/workouts/activity-types/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description List the Activity Types in menu order.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *
+         *     Returns:
+         *         Every definition.
+         */
+        get: operations["workouts_activity_types_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workouts/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description My Workouts: the signed-in User's own Workouts, 20 at a time (FR-FEED-008). */
+        get: operations["workouts_mine_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description The signed-in User's own account, as the SPA needs it to start. */
+        /** @description One Activity Type definition (FR-MET-002), read-only. */
+        ActivityType: {
+            key: components["schemas"]["ActivityTypeEnum"];
+            name: string;
+            takes_label: boolean;
+            color: string;
+            icon: string;
+            metrics: components["schemas"]["Metric"][];
+            speed_display: components["schemas"]["SpeedDisplayEnum"];
+            distance_units: components["schemas"]["DistanceUnits"];
+            pace_distance: number;
+        };
+        /**
+         * @description * `run` - Run
+         *     * `swim` - Swim
+         *     * `ride` - Ride
+         *     * `other` - Other
+         * @enum {string}
+         */
+        ActivityTypeEnum: "run" | "swim" | "ride" | "other";
+        /** @description The signed-in User's own account and the preferences the SPA starts from. */
         CurrentUser: {
             readonly id: number;
             /** @description 150 characters or fewer. Letters, numbers and . + - _ only. */
             readonly username: string;
+            readonly display_name: string;
+            readonly units: components["schemas"]["UnitSystemEnum"];
+            readonly default_visibility: components["schemas"]["VisibilityEnum"];
+        };
+        /** @description The unit an Activity Type's distances are entered and shown in, per unit system. */
+        DistanceUnits: {
+            metric: components["schemas"]["LengthUnitEnum"];
+            imperial: components["schemas"]["LengthUnitEnum"];
         };
         Health: {
             status: string;
         };
+        /**
+         * @description * `m` - m
+         *     * `km` - km
+         *     * `yd` - yd
+         *     * `mi` - mi
+         * @enum {string}
+         */
+        LengthUnitEnum: "m" | "km" | "yd" | "mi";
+        /**
+         * @description A Manual Entry as the API writes it (FR-WKT-010, FR-WKT-024).
+         *
+         *     Writing checks the complete set of values, the Workout's saved ones merged
+         *     with any changes, against its Activity Type, so an edit cannot leave a
+         *     Metric the new type does not take. Responses use WorkoutSerializer.
+         */
+        ManualEntryRequest: {
+            activity_type: components["schemas"]["ActivityTypeEnum"];
+            /** Label */
+            other_label?: string;
+            title?: string;
+            description?: string;
+            /**
+             * @description Wall-clock time in the Workout's time_zone, with no UTC offset.
+             * @example 2026-07-04T07:30
+             */
+            start_local: string;
+            time_zone: string;
+            /** Duration (s) */
+            duration: number;
+            /**
+             * Distance (m)
+             * Format: double
+             */
+            distance?: number | null;
+            /**
+             * Elevation Gain (m)
+             * Format: double
+             */
+            elevation_gain?: number | null;
+            /** Average heart rate (bpm) */
+            average_heart_rate?: number | null;
+            indoor?: boolean;
+            visibility?: components["schemas"]["VisibilityEnum"];
+            allow_comments?: boolean;
+            location?: string;
+        };
+        /** @description One Metric definition, as the SPA needs it to build forms and cards. */
+        Metric: {
+            key: string;
+            name: string;
+            kind: components["schemas"]["MetricKindEnum"];
+            manual_entry: boolean;
+            hidden_when_indoor: boolean;
+        };
+        /**
+         * @description * `length` - Length
+         *     * `elevation` - Elevation
+         *     * `heart_rate` - Heart rate
+         * @enum {string}
+         */
+        MetricKindEnum: "length" | "elevation" | "heart_rate";
+        /** @enum {unknown} */
+        NullEnum: null;
+        PaginatedWorkoutList: {
+            /** Format: uri */
+            next: string | null;
+            results: components["schemas"]["Workout"][];
+        };
+        /**
+         * @description A Manual Entry as the API writes it (FR-WKT-010, FR-WKT-024).
+         *
+         *     Writing checks the complete set of values, the Workout's saved ones merged
+         *     with any changes, against its Activity Type, so an edit cannot leave a
+         *     Metric the new type does not take. Responses use WorkoutSerializer.
+         */
+        PatchedManualEntryRequest: {
+            activity_type?: components["schemas"]["ActivityTypeEnum"];
+            /** Label */
+            other_label?: string;
+            title?: string;
+            description?: string;
+            /**
+             * @description Wall-clock time in the Workout's time_zone, with no UTC offset.
+             * @example 2026-07-04T07:30
+             */
+            start_local?: string;
+            time_zone?: string;
+            /** Duration (s) */
+            duration?: number;
+            /**
+             * Distance (m)
+             * Format: double
+             */
+            distance?: number | null;
+            /**
+             * Elevation Gain (m)
+             * Format: double
+             */
+            elevation_gain?: number | null;
+            /** Average heart rate (bpm) */
+            average_heart_rate?: number | null;
+            indoor?: boolean;
+            visibility?: components["schemas"]["VisibilityEnum"];
+            allow_comments?: boolean;
+            location?: string;
+        };
+        /**
+         * @description * `processing` - Processing
+         *     * `ready` - Ready
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        ProcessingStatusEnum: "processing" | "ready" | "failed";
         /** @description Why a sign-in was refused, and how long to wait when rate-limited. */
         SignInError: {
             code: components["schemas"]["SignInErrorCodeEnum"];
@@ -162,6 +381,77 @@ export interface components {
             identifier: string;
             password: string;
         };
+        /**
+         * @description * `pace` - Pace
+         *     * `speed` - Speed
+         * @enum {string}
+         */
+        SpeedDisplayEnum: "pace" | "speed";
+        /**
+         * @description * `metric` - Metric
+         *     * `imperial` - Imperial
+         * @enum {string}
+         */
+        UnitSystemEnum: "metric" | "imperial";
+        /**
+         * @description * `everyone` - Everyone
+         *     * `followers` - Followers
+         *     * `only_me` - Only Me
+         * @enum {string}
+         */
+        VisibilityEnum: "everyone" | "followers" | "only_me";
+        /** @description A Workout as the API reads it: every field, whatever its Processing Status. */
+        Workout: {
+            readonly id: number;
+            readonly owner: components["schemas"]["WorkoutOwner"];
+            readonly activity_type: (components["schemas"]["ActivityTypeEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Label */
+            readonly other_label: string;
+            readonly title: string;
+            readonly description: string;
+            /**
+             * @description Wall-clock time in the Workout's time_zone, with no UTC offset.
+             * @example 2026-07-04T07:30
+             */
+            readonly start_local: string | null;
+            readonly time_zone: string;
+            /** Duration (s) */
+            readonly duration: number | null;
+            /**
+             * Distance (m)
+             * Format: double
+             */
+            readonly distance: number | null;
+            /**
+             * Elevation Gain (m)
+             * Format: double
+             */
+            readonly elevation_gain: number | null;
+            /** Average heart rate (bpm) */
+            readonly average_heart_rate: number | null;
+            readonly indoor: boolean;
+            readonly visibility: components["schemas"]["VisibilityEnum"];
+            readonly allow_comments: boolean;
+            readonly location: string;
+            /** Format: date-time */
+            readonly start_time: string | null;
+            readonly equipment: string;
+            readonly source: components["schemas"]["WorkoutSourceEnum"];
+            readonly processing_status: components["schemas"]["ProcessingStatusEnum"];
+        };
+        /** @description Who a Workout belongs to, as a Workout Card shows them. */
+        WorkoutOwner: {
+            readonly id: number;
+            /** @description 150 characters or fewer. Letters, numbers and . + - _ only. */
+            readonly username: string;
+            readonly display_name: string;
+        };
+        /**
+         * @description * `fit_upload` - FIT Upload
+         *     * `manual_entry` - Manual Entry
+         * @enum {string}
+         */
+        WorkoutSourceEnum: "fit_upload" | "manual_entry";
     };
     responses: never;
     parameters: never;
@@ -289,6 +579,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    workouts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualEntryRequest"];
+                "multipart/form-data": components["schemas"]["ManualEntryRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workout"];
+                };
+            };
+        };
+    };
+    workouts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workout"];
+                };
+            };
+        };
+    };
+    workouts_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    workouts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedManualEntryRequest"];
+                "multipart/form-data": components["schemas"]["PatchedManualEntryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workout"];
+                };
+            };
+        };
+    };
+    workouts_activity_types_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityType"][];
+                };
+            };
+        };
+    };
+    workouts_mine_list: {
+        parameters: {
+            query?: {
+                /** @description Where the page starts: the next link of the page before. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedWorkoutList"];
                 };
             };
         };

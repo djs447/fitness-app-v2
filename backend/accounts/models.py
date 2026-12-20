@@ -4,8 +4,10 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models.functions import Lower
 
+from accounts.constants import UnitSystem
 from accounts.managers import UserManager
 from accounts.validators import UsernameValidator
+from social.constants import Visibility
 
 
 class User(AbstractUser):
@@ -22,6 +24,19 @@ class User(AbstractUser):
     email = models.EmailField("email address")
     # Empty until the User follows the link sent to their Email (FR-AUTH-004).
     email_verified_at = models.DateTimeField("email verified at", null=True, blank=True)
+    # The name others see. Empty until the User sets one, and the Username shows instead.
+    display_name = models.CharField("display name", max_length=60, blank=True)
+    # FR-PROF-033: how measurements are shown to this User. Storage is always SI.
+    units = models.CharField(
+        "units", max_length=16, choices=UnitSystem.choices, default=UnitSystem.METRIC
+    )
+    # FR-SOC-005: applied to each new Workout unless the User picks another.
+    default_visibility = models.CharField(
+        "default visibility",
+        max_length=16,
+        choices=Visibility.choices,
+        default=Visibility.FOLLOWERS,
+    )
 
     objects: ClassVar[UserManager] = UserManager()
 

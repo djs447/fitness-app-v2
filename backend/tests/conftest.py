@@ -3,8 +3,10 @@
 from collections.abc import Iterator
 
 import pytest
+from django.conf import settings
 from django.core.cache import cache
 from django.test import override_settings
+from django.urls import reverse
 from rest_framework.test import APIClient
 
 from accounts.models import User
@@ -54,12 +56,17 @@ def user(db: None) -> User:
 def signed_in_client(api_client: APIClient, user: User) -> APIClient:
     """Return an API client signed in as `user` through a real session.
 
+    Like the SPA, it fetches the CSRF cookie and echoes it in X-CSRFToken on
+    every request, so unsafe requests pass the CSRF check that stays enforced.
+
     Args:
         api_client: The anonymous client to sign in.
         user: The User to sign in as.
 
     Returns:
-        The same client, now carrying the User's session cookie.
+        The same client, now carrying the User's session cookie and CSRF token.
     """
     api_client.force_login(user)
+    api_client.get(reverse("accounts:csrf"))
+    api_client.credentials(HTTP_X_CSRFTOKEN=api_client.cookies[settings.CSRF_COOKIE_NAME].value)
     return api_client

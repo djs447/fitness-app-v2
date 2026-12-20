@@ -7,7 +7,9 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from rest_framework.test import APIClient
 
+from accounts.constants import UnitSystem
 from accounts.models import User
+from social.constants import Visibility
 from tests.factories import DEFAULT_PASSWORD, UserFactory
 
 
@@ -114,3 +116,15 @@ def test_admin_can_mark_emails_verified() -> None:
 
     pending.refresh_from_db()
     assert pending.is_email_verified
+
+
+@pytest.mark.django_db
+def test_new_user_starts_with_metric_units_and_followers_visibility() -> None:
+    """A new User's preferences start at the SRD defaults."""
+    # FR-PROF-033, FR-SOC-005
+    created = User.objects.create_user(
+        username="defaults", email="defaults@example.com", password=DEFAULT_PASSWORD
+    )
+
+    assert created.units == UnitSystem.METRIC
+    assert created.default_visibility == Visibility.FOLLOWERS

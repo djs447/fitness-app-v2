@@ -5,11 +5,11 @@ from accounts.models import User
 
 
 class CurrentUserSerializer(serializers.ModelSerializer[User]):
-    """The signed-in User's own account, as the SPA needs it to start."""
+    """The signed-in User's own account and the preferences the SPA starts from."""
 
     class Meta:
         model = User
-        fields = ("id", "username")
+        fields = ("id", "username", "display_name", "units", "default_visibility")
         read_only_fields = fields
 
 
