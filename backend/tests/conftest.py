@@ -1,10 +1,29 @@
 """Shared pytest fixtures for the API tests."""
 
+from collections.abc import Iterator
+
 import pytest
+from django.core.cache import cache
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from accounts.models import User
 from tests.factories import UserFactory
+
+TEST_CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+
+@pytest.fixture(autouse=True)
+def isolated_cache() -> Iterator[None]:
+    """Give each test its own empty in-memory cache instead of the shared Redis one.
+
+    Yields:
+        Nothing; the cache is cleared again after the test.
+    """
+    with override_settings(CACHES=TEST_CACHES):
+        cache.clear()
+        yield
+        cache.clear()
 
 
 @pytest.fixture

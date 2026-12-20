@@ -80,6 +80,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
 
+# Sign in with a Username or an Email, ignoring case (FR-AUTH-003). The admin uses it too.
+AUTHENTICATION_BACKENDS = ["accounts.backends.UsernameOrEmailBackend"]
+
 # Argon2 first: new and upgraded passwords are hashed with it (NFR-SEC-002).
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.Argon2PasswordHasher",
@@ -137,6 +140,10 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    # Name shared enums after the domain, not the field that first used them.
+    "ENUM_NAME_OVERRIDES": {
+        "SignInErrorCodeEnum": "accounts.constants.SignInErrorCode",
+    },
 }
 
 # ---- Files --------------------------------------------------------------------
@@ -155,6 +162,16 @@ STORAGES = {
     "fit_files": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
         "OPTIONS": {"location": FIT_FILES_ROOT, "base_url": None},
+    },
+}
+
+# ---- Cache --------------------------------------------------------------------
+
+# Shared by every process, so the sign-in rate limits (NFR-SEC-003) hold across them.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("REDIS_CACHE_URL"),
     },
 }
 

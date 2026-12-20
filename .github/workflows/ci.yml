@@ -21,6 +21,7 @@ env:
   DJANGO_SECURE_HTTPS: "False"
   DATABASE_URL: postgres://fitness_app:postgres@localhost:5432/fitness_app
   CELERY_BROKER_URL: redis://localhost:6379/0
+  REDIS_CACHE_URL: redis://localhost:6379/1
   FIT_FILES_ROOT: var/fit-files
 
 jobs:
