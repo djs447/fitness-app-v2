@@ -47,7 +47,8 @@ def test_user_signs_in_with_their_username(api_client: APIClient, user: User) ->
     response = sign_in(api_client, user.username)
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.json() == {"id": user.pk, "username": user.username}
+    assert response.json()["id"] == user.pk
+    assert response.json()["username"] == user.username
     assert is_signed_in(api_client)
 
 

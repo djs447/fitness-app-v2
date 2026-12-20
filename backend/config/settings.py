@@ -143,6 +143,14 @@ SPECTACULAR_SETTINGS = {
     # Name shared enums after the domain, not the field that first used them.
     "ENUM_NAME_OVERRIDES": {
         "SignInErrorCodeEnum": "accounts.constants.SignInErrorCode",
+        "UnitSystemEnum": "accounts.constants.UnitSystem",
+        "VisibilityEnum": "social.constants.Visibility",
+        "LengthUnitEnum": "workouts.constants.LengthUnit",
+        "MetricKindEnum": "workouts.constants.MetricKind",
+        "SpeedDisplayEnum": "workouts.constants.SpeedDisplay",
+        "ProcessingStatusEnum": "workouts.constants.ProcessingStatus",
+        "WorkoutSourceEnum": "workouts.constants.WorkoutSource",
+        "ActivityTypeEnum": "workouts.activity_types.activity_type_choices",
     },
 }
 

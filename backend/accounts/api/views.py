@@ -32,7 +32,7 @@ class CurrentUserView(APIView):
             request: The incoming request, carrying the session's User.
 
         Returns:
-            The User's id and Username.
+            The User's account and preferences.
         """
         # IsAuthenticated, the default permission, has already refused visitors,
         # so the request's User is never anonymous here.

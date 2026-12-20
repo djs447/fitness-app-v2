@@ -19,11 +19,17 @@ def test_visitor_is_refused_the_current_user(api_client: APIClient) -> None:
 
 
 def test_signed_in_user_gets_their_own_account(signed_in_client: APIClient, user: User) -> None:
-    """The signed-in User receives their own id and Username."""
+    """The signed-in User receives their account and the preferences the SPA starts from."""
     response = signed_in_client.get(reverse("accounts:me"))
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.json() == {"id": user.pk, "username": user.username}
+    assert response.json() == {
+        "id": user.pk,
+        "username": user.username,
+        "display_name": user.display_name,
+        "units": user.units,
+        "default_visibility": user.default_visibility,
+    }
 
 
 @pytest.mark.django_db

@@ -16,6 +16,7 @@ class UserAdmin(DjangoUserAdmin[User]):
     fieldsets = (
         *(DjangoUserAdmin.fieldsets or ()),
         ("Email verification", {"fields": ("email_verified_at",)}),
+        ("Profile and preferences", {"fields": ("display_name", "units", "default_visibility")}),
     )
     add_fieldsets = (
         (None, {"classes": ("wide",), "fields": ("username", "email", "password1", "password2")}),

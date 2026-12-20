@@ -1,9 +1,14 @@
 """Model factories for tests: one factory per model, with faker-backed defaults."""
 
+from datetime import timedelta
+
 import factory
 from django.utils import timezone
 
 from accounts.models import User
+from social.constants import Visibility
+from workouts.constants import ProcessingStatus, WorkoutSource
+from workouts.models import Workout
 
 DEFAULT_PASSWORD = "correct-horse-battery-staple"
 
@@ -28,3 +33,51 @@ class UserFactory(factory.django.DjangoModelFactory[User]):
     password = factory.django.Password(DEFAULT_PASSWORD)
     # Verified by default, so the User can sign in.
     email_verified_at = factory.LazyFunction(timezone.now)
+
+
+class WorkoutFactory(factory.django.DjangoModelFactory[Workout]):
+    """Builds a Ready Manual Entry Run that anyone signed in can see."""
+
+    class Meta:
+        model = Workout
+
+    class Params:
+        # A FIT Upload whose file is still being read: no start time or duration yet.
+        processing = factory.Trait(
+            source=WorkoutSource.FIT_UPLOAD,
+            processing_status=ProcessingStatus.PROCESSING,
+            start_time=None,
+            duration=None,
+            distance=None,
+            elevation_gain=None,
+            activity_type="",
+            title="",
+        )
+        # A FIT Upload whose file could not become a Workout.
+        failed = factory.Trait(
+            source=WorkoutSource.FIT_UPLOAD,
+            processing_status=ProcessingStatus.FAILED,
+            start_time=None,
+            duration=None,
+            distance=None,
+            elevation_gain=None,
+            activity_type="",
+            title="",
+        )
+
+    owner = factory.SubFactory(UserFactory)
+    # Run takes every Metric the factory fills in, so any random values are valid for it.
+    activity_type = "run"
+    title = factory.Faker("sentence", nb_words=3)
+    description = factory.Faker("paragraph")
+    # Distinct, strictly older start times, so newest-first order is predictable.
+    start_time = factory.Sequence(lambda n: timezone.now() - timedelta(days=1, minutes=n))
+    time_zone = factory.Faker("random_element", elements=["UTC", "America/Denver", "Europe/Paris"])
+    duration = factory.Faker("pyint", min_value=60, max_value=4 * 3600)
+    distance = factory.Faker("pyfloat", min_value=100, max_value=42195, right_digits=1)
+    elevation_gain = factory.Faker("pyfloat", min_value=0, max_value=1500, right_digits=1)
+    average_heart_rate = factory.Faker("pyint", min_value=90, max_value=190)
+    location = factory.Faker("city")
+    visibility = Visibility.EVERYONE
+    source = WorkoutSource.MANUAL_ENTRY
+    processing_status = ProcessingStatus.READY

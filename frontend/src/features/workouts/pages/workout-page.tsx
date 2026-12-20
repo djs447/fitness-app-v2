@@ -1,0 +1,147 @@
+import { Link, useNavigate, useParams } from "react-router";
+
+import { Button } from "@/components/ui/button";
+import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
+import { PageNotice } from "@/shared/components/page-notice";
+import { PageShell } from "@/shared/components/page-shell";
+import { UserAvatar } from "@/shared/components/user-avatar";
+import { formatWorkoutStart } from "@/shared/lib/time";
+import { formatMetric, type UnitSystem } from "@/shared/lib/units";
+
+import { ActivityTypeBadge } from "../components/activity-type-badge";
+import { DeleteWorkoutButton } from "../components/delete-workout-button";
+import { WorkoutStats } from "../components/workout-stats";
+import {
+  type ActivityType,
+  useActivityTypes,
+} from "../hooks/use-activity-types";
+import { useDeleteWorkout } from "../hooks/use-delete-workout";
+import { metricValueOf, type Workout, useWorkout } from "../hooks/use-workout";
+
+/**
+ * The Workout page: its summary (FR-MET-003). Its owner can edit a Manual
+ * Entry and delete any Workout. Charts and the map come with FIT Uploads.
+ */
+export function WorkoutPage() {
+  const navigate = useNavigate();
+  const workoutId = Number(useParams().workoutId);
+  const { data: currentUser } = useCurrentUser();
+  const activityTypes = useActivityTypes();
+  const workout = useWorkout(workoutId);
+  const remove = useDeleteWorkout(workoutId);
+
+  if (activityTypes.isError) throw activityTypes.error;
+  if (workout.isError) throw workout.error;
+  if (!activityTypes.data || !currentUser || workout.isPending)
+    return (
+      <PageShell title="Workout">
+        <p role="status">Loading…</p>
+      </PageShell>
+    );
+  const activityType = activityTypes.data.byKey.get(
+    workout.data?.activity_type ?? "",
+  );
+  if (!workout.data || !activityType)
+    return (
+      <PageShell title="Workout not found">
+        <p>This Workout does not exist, or you cannot see it.</p>
+      </PageShell>
+    );
+
+  const isOwner = workout.data.owner.id === currentUser.id;
+  const ownerName =
+    workout.data.owner.display_name || workout.data.owner.username;
+
+  return (
+    <PageShell title={workout.data.title}>
+      <PageNotice />
+      <div className="flex items-center gap-3">
+        <UserAvatar name={ownerName} />
+        <div className="flex flex-col">
+          <span className="font-medium">{ownerName}</span>
+          <span className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+            {workout.data.start_time && (
+              <time dateTime={workout.data.start_time}>
+                {formatWorkoutStart(
+                  workout.data.start_time,
+                  workout.data.time_zone,
+                )}
+              </time>
+            )}
+            {workout.data.location && <span>{workout.data.location}</span>}
+            {workout.data.equipment && <span>{workout.data.equipment}</span>}
+          </span>
+        </div>
+      </div>
+      <ActivityTypeBadge activityType={activityType} />
+      <WorkoutStats
+        workout={workout.data}
+        activityType={activityType}
+        units={currentUser.units}
+      />
+      <MetricList
+        workout={workout.data}
+        activityType={activityType}
+        units={currentUser.units}
+      />
+      {workout.data.description && (
+        <p className="whitespace-pre-line">{workout.data.description}</p>
+      )}
+      {isOwner && (
+        <div className="flex gap-3">
+          {workout.data.source === "manual_entry" && (
+            <Button variant="outline" asChild>
+              <Link to={`/workouts/${String(workoutId)}/edit`}>Edit</Link>
+            </Button>
+          )}
+          <DeleteWorkoutButton
+            isDeleting={remove.isPending}
+            onConfirm={() => {
+              remove.mutate(undefined, {
+                onSuccess: () => {
+                  void navigate("/workouts", {
+                    state: { notice: "Workout deleted." },
+                  });
+                },
+              });
+            }}
+          />
+        </div>
+      )}
+    </PageShell>
+  );
+}
+
+/** The Activity Type's other recorded Metrics, e.g. Elevation Gain and heart rate. */
+function MetricList({ workout, activityType, units }: MetricListProps) {
+  const lengthUnit = activityType.distance_units[units];
+  const rows = activityType.metrics.flatMap((metric) => {
+    // Distance is already among the quick Metrics above.
+    if (metric.kind === "length") return [];
+    const value = metricValueOf(workout, metric.key);
+    if (value === null) return [];
+    return [
+      {
+        label: metric.name,
+        value: formatMetric(metric.kind, value, { lengthUnit, units }),
+      },
+    ];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+      {rows.map(({ label, value }) => (
+        <div key={label} className="contents">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+interface MetricListProps {
+  workout: Workout;
+  activityType: ActivityType;
+  units: UnitSystem;
+}

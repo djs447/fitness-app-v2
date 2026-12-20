@@ -1,0 +1,137 @@
+import { http, HttpResponse } from "msw";
+
+import type { components } from "@/api/schema";
+
+import { server } from "./server";
+
+/** The signed-in User every page test runs as, unless it says otherwise. */
+export const currentUser: CurrentUser = {
+  id: 1,
+  username: "runner",
+  display_name: "Sam Runner",
+  units: "metric",
+  default_visibility: "followers",
+};
+
+const DISTANCE: Metric = {
+  key: "distance",
+  name: "Distance",
+  kind: "length",
+  manual_entry: true,
+  hidden_when_indoor: false,
+};
+const ELEVATION_GAIN: Metric = {
+  key: "elevation_gain",
+  name: "Elevation Gain",
+  kind: "elevation",
+  manual_entry: true,
+  hidden_when_indoor: true,
+};
+const AVERAGE_HEART_RATE: Metric = {
+  key: "average_heart_rate",
+  name: "Average heart rate",
+  kind: "heart_rate",
+  manual_entry: true,
+  hidden_when_indoor: false,
+};
+
+/** The launch Activity Types, as GET /api/workouts/activity-types/ serves them. */
+export const activityTypes: ActivityType[] = [
+  {
+    key: "run",
+    name: "Run",
+    takes_label: false,
+    color: "#16a34a",
+    icon: "footprints",
+    metrics: [DISTANCE, ELEVATION_GAIN, AVERAGE_HEART_RATE],
+    speed_display: "pace",
+    distance_units: { metric: "km", imperial: "mi" },
+    pace_distance: 1,
+  },
+  {
+    key: "swim",
+    name: "Swim",
+    takes_label: false,
+    color: "#2563eb",
+    icon: "waves",
+    metrics: [DISTANCE, AVERAGE_HEART_RATE],
+    speed_display: "pace",
+    distance_units: { metric: "m", imperial: "yd" },
+    pace_distance: 100,
+  },
+  {
+    key: "ride",
+    name: "Ride",
+    takes_label: false,
+    color: "#dc2626",
+    icon: "bike",
+    metrics: [DISTANCE, ELEVATION_GAIN, AVERAGE_HEART_RATE],
+    speed_display: "speed",
+    distance_units: { metric: "km", imperial: "mi" },
+    pace_distance: 1,
+  },
+  {
+    key: "other",
+    name: "Other",
+    takes_label: true,
+    color: "#6b7280",
+    icon: "activity",
+    metrics: [DISTANCE, ELEVATION_GAIN, AVERAGE_HEART_RATE],
+    speed_display: "speed",
+    distance_units: { metric: "km", imperial: "mi" },
+    pace_distance: 1,
+  },
+];
+
+let nextWorkoutId = 100;
+
+/** Builds a Ready Manual Entry Run owned by the current User, with any changes. */
+export function buildWorkout(overrides: Partial<Workout> = {}): Workout {
+  nextWorkoutId += 1;
+  return {
+    id: nextWorkoutId,
+    owner: {
+      id: currentUser.id,
+      username: currentUser.username,
+      display_name: currentUser.display_name,
+    },
+    activity_type: "run",
+    other_label: "",
+    title: "Morning Run",
+    description: "Easy loop by the river.",
+    start_local: "2026-07-04T07:30:00",
+    start_time: "2026-07-04T13:30:00Z",
+    time_zone: "America/Denver",
+    duration: 1500,
+    distance: 5000,
+    elevation_gain: 40,
+    average_heart_rate: 150,
+    indoor: false,
+    visibility: "followers",
+    allow_comments: true,
+    location: "Boulder, CO",
+    equipment: "",
+    source: "manual_entry",
+    processing_status: "ready",
+    ...overrides,
+  };
+}
+
+/** Serves a signed-in session, the CSRF cookie and the Activity Types. */
+export function serveSignedInSession(user: CurrentUser = currentUser) {
+  server.use(
+    http.get("/api/accounts/me/", () => HttpResponse.json(user)),
+    http.get(
+      "/api/accounts/csrf/",
+      () => new HttpResponse(null, { status: 204 }),
+    ),
+    http.get("/api/workouts/activity-types/", () =>
+      HttpResponse.json(activityTypes),
+    ),
+  );
+}
+
+type ActivityType = components["schemas"]["ActivityType"];
+type CurrentUser = components["schemas"]["CurrentUser"];
+type Metric = components["schemas"]["Metric"];
+type Workout = components["schemas"]["Workout"];

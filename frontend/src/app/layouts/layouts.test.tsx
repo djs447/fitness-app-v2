@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { activityTypes } from "@/test/fixtures";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
 
@@ -93,6 +94,61 @@ describe("Site header", () => {
     expect(
       screen.queryByRole("navigation", { name: "Main" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Add Workout menu", () => {
+  it("offers Manual Entry from a + button headed Add Workout", async () => {
+    // FR-FEED-001
+    signedInSession();
+    const user = userEvent.setup();
+    renderRoutes(routes, "/");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add Workout" }),
+    );
+
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("Add Workout")).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: "Enter manually" }),
+    ).toBeInTheDocument();
+    // FIT Upload arrives in a later change; until then it is not offered.
+    expect(
+      within(menu).queryByRole("menuitem", { name: /upload/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens the Manual Entry form", async () => {
+    signedInSession();
+    server.use(
+      http.get("/api/workouts/activity-types/", () =>
+        HttpResponse.json(activityTypes),
+      ),
+    );
+    const user = userEvent.setup();
+    const { router } = renderRoutes(routes, "/");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add Workout" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Enter manually" }),
+    );
+
+    expect(router.state.location.pathname).toBe("/workouts/new");
+  });
+
+  it("links to My Workouts from the navigation tabs", async () => {
+    // FR-FEED-001
+    signedInSession();
+
+    renderRoutes(routes, "/");
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(
+      within(nav).getByRole("link", { name: "My Workouts" }),
+    ).toHaveAttribute("href", "/workouts");
   });
 });
 
