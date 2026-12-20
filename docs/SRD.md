@@ -91,7 +91,10 @@ A Workout is created by uploading one .FIT file or by Manual Entry, and belongs 
 
 | ID | Requirement |
 | --- | --- |
-| FR-WKT-010 | A User can create a Workout by Manual Entry. Activity Type, start time and duration are required. Distance, average heart rate, Indoor flag, title and description are optional. |
+| FR-WKT-010 | A User can create a Workout by Manual Entry. Activity Type, start time and duration are required. Distance, Elevation Gain, average heart rate, Indoor flag, title, description, Location, Visibility and allow-comments are optional. |
+| FR-WKT-010.1 | The Manual Entry form shows only the Metrics the chosen Activity Type takes, as its definition lists them, and hides those that do not apply to an Indoor Workout. A Swim takes no Elevation Gain, and Elevation Gain is hidden for an Indoor Workout. The server refuses a Metric that does not apply. |
+| FR-WKT-010.2 | Distance can be entered in metres, kilometres, yards or miles for any Activity Type. The unit starts at the Activity Type's unit for the User's units preference, for example km for a Run or m for a Swim with metric units. Elevation Gain is entered in metres or feet by the units preference. |
+| FR-WKT-010.3 | A Manual Entry takes the browser's time zone as its own. Its start time cannot be in the future. |
 | FR-WKT-011 | A Manual Entry Workout has no Route and no time-series Metrics, so it shows no map or charts. |
 
 ### Title, description and editing
@@ -125,7 +128,7 @@ Each Activity Type decides which Metrics it shows and in which units, so new spo
 | FR-MET-004 | For a FIT Upload with time-series data, the Workout page shows charts across the session for pace or speed, heart rate and cadence. A chart is omitted when its data is absent. |
 | FR-MET-005 | For a Workout with a visible Route, the Workout page shows an interactive map of the Route with start and finish marked. |
 | FR-MET-006 | Indoor Workouts, Manual Entry Workouts and Workouts with a hidden Route show no map. |
-| FR-MET-007 | All values are shown in the viewer's chosen units (metric or imperial, and metres or yards for swimming). |
+| FR-MET-007 | All values are shown in the viewer's chosen units, metric or imperial. Each Activity Type's definition names its distance unit in each: for example km or mi for a Run, and m or yd for a Swim. |
 | FR-MET-008 | Times are shown in the Workout's local time zone. |
 
 ## FR-FEED: Navigation, Feed and My Workouts
@@ -134,11 +137,12 @@ After sign-in, a User lands on the Feed and can reach every main area from a per
 
 | ID | Requirement |
 | --- | --- |
-| FR-FEED-001 | A navigation bar on every signed-in page links to the Feed, My Workouts, the Calendar, the User's Profile, Settings, user search, the Notifications bell, and actions to upload or manually enter a Workout. |
+| FR-FEED-001 | A navigation bar on every signed-in page links to the Feed, My Workouts, the Calendar, the User's Profile, Settings, user search, the Notifications bell, and an Add Workout menu. The menu is a "+" button, headed Add Workout, offering FIT Upload and Manual Entry. |
 | FR-FEED-002 | The Feed shows the Workouts of every User the viewer follows, plus the viewer's own, filtered to those the viewer can see. |
 | FR-FEED-003 | The Feed is ordered by Workout start time, newest first. |
 | FR-FEED-004 | The Feed loads 20 Workout Cards at a time and loads the next 20 when the viewer nears the end, until none remain. Paging must not skip or repeat Workouts when new ones are added meanwhile. |
-| FR-FEED-005 | A Workout Card shows the owner's display name and avatar, the Activity Type icon, the start time, the title, the description, quick Metrics (distance, duration, and pace or speed), a Route thumbnail if visible, the Like and Comment counts, and a Like button. |
+| FR-FEED-005 | A Workout Card shows the owner's display name and avatar, the start time, the Location and Equipment where present, the title, the Activity Type icon and name, quick Metrics (distance, duration, and pace or speed), a Route thumbnail if visible, and the description shortened. Its last row holds a Like button, a Comment button that opens the latest Comments under the card with a box to add one, the Comment count, and the Like count, which opens a list of who Liked it. |
+| FR-FEED-005.1 | The Feed and My Workouts show their Workout Cards in a central column, with space on either side kept for future content. Phones show the column alone. |
 | FR-FEED-006 | Selecting a Workout Card opens the full Workout page. |
 | FR-FEED-007 | A User who follows nobody and has no Workouts sees a prompt to upload or enter a first Workout and to search for people to follow. |
 | FR-FEED-008 | My Workouts shows only the signed-in User's Workouts, as Workout Cards with the same layout, ordering and infinite scrolling as the Feed. |
@@ -216,7 +220,7 @@ A Profile shows who a User is, the Goals they are working toward and the Stats t
 | FR-PROF-030 | Profile settings: display name, avatar and bio. |
 | FR-PROF-031 | Account settings: change Email, change password, delete account (see FR-AUTH-007 and FR-AUTH-008). |
 | FR-PROF-032 | Privacy settings: Default Visibility, Approve Followers, Goals and Stats Visibility, and the blocked-users list. |
-| FR-PROF-033 | Preferences: units (metric or imperial, default metric), swim distance unit (metres or yards), first day of week, time zone. |
+| FR-PROF-033 | Preferences: units (metric or imperial, default metric), first day of week, time zone. |
 | FR-PROF-034 | Profile Stats settings: switch each Stat in the Stat Catalog on or off and choose overall or a single Activity Type where allowed. |
 
 ## NFR: Non-functional requirements
@@ -255,9 +259,12 @@ These are deliberately out of launch scope. The launch design should not prevent
 | FUT-009 | Filters on the Feed, and viewing other Users' Calendars. |
 | FUT-010 | More Activity Types beyond Run, Swim, Ride and Other. |
 | FUT-011 | Native mobile apps. |
+| FUT-012 | Gear tracking: the shoes, bikes and other equipment a User owns, assigned to Workouts, with distance totals per item. Until then, Equipment is only the recording device read from a .FIT file. |
+| FUT-013 | A Location filled in automatically for FIT Uploads, by reverse-geocoding the start of the Route. Until then, Location is typed by the owner. Needs decision OD-004. |
 
 | ID | Open decision | Recorded as |
 | --- | --- | --- |
 | OD-001 | Map tile provider for Routes and thumbnails | ADR when chosen |
 | OD-002 | Hosting platform and file storage for original .FIT files | ADR when chosen |
 | OD-003 | Library used to parse .FIT files | ADR when chosen |
+| OD-004 | Reverse-geocoding service for Locations of FIT Uploads (FUT-013) | ADR when chosen |

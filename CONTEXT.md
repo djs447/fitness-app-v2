@@ -31,6 +31,17 @@ A Workout typed in by its owner. It has no route or time-series metrics, and eve
 ## Metric
 A measured quantity of a Workout, such as pace, speed, heart rate or cadence. Shown per Activity Type: Runs show pace (per km/mi), Swims show pace (per 100 m/yd), Rides show speed. Cadence is steps/min, strokes/min or rpm by type.
 
+## Elevation Gain
+The total climb of a Workout, a Metric. Taken by Activity Types whose definition lists it (not Swim), and not shown for an Indoor Workout.
+_Avoid_: "elevation" alone, "ascent".
+
+## Location
+Where a Workout took place, as a place name such as "Boulder, CO". Typed by the owner.
+
+## Equipment
+The device that recorded a FIT Upload, such as a watch or bike computer. A Manual Entry has none.
+_Avoid_: "gear" (reserved for things a User owns, a future idea).
+
 ## Indoor
 A flag on a Workout recorded without moving through space (treadmill, trainer, pool). Taken from the FIT file or set by hand. An Indoor Workout has no Route. It is not a separate Activity Type.
 
