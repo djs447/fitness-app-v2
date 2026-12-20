@@ -29,6 +29,12 @@ function signedInSession() {
       "/api/accounts/csrf/",
       () => new HttpResponse(null, { status: 204 }),
     ),
+    http.get("/api/workouts/activity-types/", () =>
+      HttpResponse.json(activityTypes),
+    ),
+    http.get("/api/workouts/feed/", () =>
+      HttpResponse.json({ next: null, results: [] }),
+    ),
     http.post("/api/accounts/sign-out/", () => {
       signedIn = false;
       return new HttpResponse(null, { status: 204 });

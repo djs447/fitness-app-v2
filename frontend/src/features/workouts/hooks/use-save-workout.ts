@@ -29,7 +29,7 @@ export function useSaveWorkout(workoutId?: number) {
     },
     onSuccess: async (workout) => {
       queryClient.setQueryData(workoutQueryKeys.detail(workout.id), workout);
-      await queryClient.invalidateQueries({ queryKey: workoutQueryKeys.mine });
+      await queryClient.invalidateQueries({ queryKey: workoutQueryKeys.lists });
     },
   });
 }
