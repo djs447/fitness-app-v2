@@ -117,7 +117,7 @@ export function buildWorkout(overrides: Partial<Workout> = {}): Workout {
   };
 }
 
-/** Serves a signed-in session, the CSRF cookie and the Activity Types. */
+/** Serves a signed-in session, the CSRF cookie, the Activity Types and an empty Feed. */
 export function serveSignedInSession(user: CurrentUser = currentUser) {
   server.use(
     http.get("/api/accounts/me/", () => HttpResponse.json(user)),
@@ -127,6 +127,10 @@ export function serveSignedInSession(user: CurrentUser = currentUser) {
     ),
     http.get("/api/workouts/activity-types/", () =>
       HttpResponse.json(activityTypes),
+    ),
+    // Signed-in Users land on the Feed; tests that look at it serve their own.
+    http.get("/api/workouts/feed/", () =>
+      HttpResponse.json({ next: null, results: [] }),
     ),
   );
 }

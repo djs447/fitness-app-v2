@@ -13,6 +13,7 @@ from social.managers.access import WorkoutAccess
 from workouts.activity_types import ACTIVITY_TYPES, ActivityType
 from workouts.api.pagination import StartTimeKeysetPagination
 from workouts.api.permissions import IsOwnerOrReadOnly
+from workouts.managers.feed import FeedManager
 from workouts.managers.workouts import WorkoutQuerySet
 from workouts.models import Workout
 from workouts.serializers import (
@@ -108,3 +109,22 @@ class MyWorkoutListView(generics.ListAPIView[Workout]):
         if paginator.is_first_page:
             page = [*own.unfinished().order_by("-created_at", "-id"), *page]
         return paginator.get_paginated_response(self.get_serializer(page, many=True).data)
+
+
+class FeedListView(generics.ListAPIView[Workout]):
+    """The Feed: the viewer's own Workouts and those of Users they follow, 20 at a time.
+
+    Ordered by start time, newest first, and paged by keyset so new Workouts
+    never shift a page (FR-FEED-002, FR-FEED-003, FR-FEED-004).
+    """
+
+    serializer_class = WorkoutSerializer
+    pagination_class = StartTimeKeysetPagination
+
+    def get_queryset(self) -> WorkoutQuerySet:
+        """Start from the Workouts in the signed-in User's Feed.
+
+        Returns:
+            The Feed's Ready Workouts; the paginator orders them.
+        """
+        return FeedManager.workouts_for(cast(User, self.request.user))

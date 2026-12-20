@@ -22,7 +22,7 @@ export function useDeleteWorkout(workoutId: number) {
       queryClient.removeQueries({
         queryKey: workoutQueryKeys.detail(workoutId),
       });
-      await queryClient.invalidateQueries({ queryKey: workoutQueryKeys.mine });
+      await queryClient.invalidateQueries({ queryKey: workoutQueryKeys.lists });
     },
   });
 }

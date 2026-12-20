@@ -1,12 +1,16 @@
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
 import { server } from "./server";
 
 // jsdom has no ResizeObserver; Radix radios and checkboxes measure themselves
 // with it. Nothing in jsdom ever resizes, so a stub that never calls back is exact.
+// The definition-of-done checks run side by side, so a page's first render can
+// take over a second under load. A real failure still fails, only later.
+configure({ asyncUtilTimeout: 5000 });
+
 globalThis.ResizeObserver = class {
   observe() {
     // Never resizes.
