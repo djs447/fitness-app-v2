@@ -147,6 +147,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interactions/comments/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Delete a Comment the viewer may see, if they are its author or the owner.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Comment's id.
+         *
+         *     Returns:
+         *         An empty 204; 404 if the viewer cannot see it.
+         *
+         *     Raises:
+         *         PermissionDenied: If the viewer is neither the author nor the owner.
+         */
+        delete: operations["interactions_comments_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interactions/workouts/{id}/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A Workout's Comments, oldest first, and a new one (FR-INT-003, FR-INT-004). */
+        get: operations["interactions_workouts_comments_list"];
+        put?: never;
+        /**
+         * @description Add a Comment to the Workout.
+         *
+         *     Args:
+         *         request: Carries the Comment's text.
+         *         pk: The Workout's id.
+         *
+         *     Returns:
+         *         The new Comment; 404 if the Workout is not open to the viewer.
+         *
+         *     Raises:
+         *         PermissionDenied: If the owner has turned comments off.
+         */
+        post: operations["interactions_workouts_comments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interactions/workouts/{id}/comments/latest/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A Workout's latest three Comments, the oldest of them first, for its Workout Card. */
+        get: operations["interactions_workouts_comments_latest_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interactions/workouts/{id}/like/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Like the Workout. Liking it again changes nothing.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Workout's id.
+         *
+         *     Returns:
+         *         The new Like count and the viewer's Like; 404 if the Workout is not open to them.
+         */
+        put: operations["interactions_workouts_like_update"];
+        post?: never;
+        /**
+         * @description Remove the viewer's Like.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Workout's id.
+         *
+         *     Returns:
+         *         The new Like count and the viewer's Like.
+         */
+        delete: operations["interactions_workouts_like_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interactions/workouts/{id}/likes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who Liked a Workout, newest Like first, each with a Follow state (FR-INT-002). */
+        get: operations["interactions_workouts_likes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/social/blocks/": {
         parameters: {
             query?: never;
@@ -482,6 +611,28 @@ export interface components {
          * @enum {string}
          */
         ActivityTypeEnum: "run" | "swim" | "ride" | "other";
+        /**
+         * @description A Comment as the viewer reads it, and whether they may delete it (FR-INT-004).
+         *
+         *     Needs the viewer in the context as "viewer".
+         */
+        Comment: {
+            readonly id: number;
+            readonly author: components["schemas"]["UserName"];
+            body: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * @description Say whether the viewer may delete this Comment (FR-INT-005).
+             *
+             *     Args:
+             *         comment: The Comment.
+             *
+             *     Returns:
+             *         True for its author and the Workout's owner.
+             */
+            readonly can_delete: boolean;
+        };
         /** @description The signed-in User's own account and the preferences the SPA starts from. */
         CurrentUser: {
             readonly id: number;
@@ -527,6 +678,11 @@ export interface components {
          * @enum {string}
          */
         LengthUnitEnum: "m" | "km" | "yd" | "mi";
+        /** @description A Workout's Like count and whether the viewer Likes it, after a change. */
+        LikeState: {
+            like_count: number;
+            viewer_has_liked: boolean;
+        };
         /**
          * @description A Manual Entry as the API writes it (FR-WKT-010, FR-WKT-024).
          *
@@ -580,8 +736,25 @@ export interface components {
          * @enum {string}
          */
         MetricKindEnum: "length" | "elevation" | "heart_rate";
+        /** @description The text of a new Comment: 1 to 500 characters once trimmed (FR-INT-003). */
+        NewCommentRequest: {
+            body: string;
+        };
         /** @enum {unknown} */
         NullEnum: null;
+        PaginatedCommentList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["Comment"][];
+        };
         PaginatedUserSummaryList: {
             /**
              * Format: uri
@@ -749,6 +922,12 @@ export interface components {
             readonly equipment: string;
             readonly source: components["schemas"]["WorkoutSourceEnum"];
             readonly processing_status: components["schemas"]["ProcessingStatusEnum"];
+            /** @default 0 */
+            readonly like_count: number;
+            /** @default 0 */
+            readonly comment_count: number;
+            /** @default false */
+            readonly viewer_has_liked: boolean;
         };
         /** @description Who a Workout belongs to, as a Workout Card shows them. */
         WorkoutOwner: {
@@ -933,6 +1112,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    interactions_comments_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    interactions_workouts_comments_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCommentList"];
+                };
+            };
+        };
+    };
+    interactions_workouts_comments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCommentRequest"];
+                "multipart/form-data": components["schemas"]["NewCommentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+            /** @description No response body */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    interactions_workouts_comments_latest_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+        };
+    };
+    interactions_workouts_like_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeState"];
+                };
+            };
+        };
+    };
+    interactions_workouts_like_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    interactions_workouts_likes_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedUserSummaryList"];
                 };
             };
         };

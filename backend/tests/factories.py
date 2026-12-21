@@ -6,6 +6,7 @@ import factory
 from django.utils import timezone
 
 from accounts.models import User
+from interactions.models import Comment, Like
 from social.constants import FollowStatus, Visibility
 from social.models import Block, Follow
 from workouts.constants import ProcessingStatus, WorkoutSource
@@ -107,3 +108,24 @@ class BlockFactory(factory.django.DjangoModelFactory[Block]):
 
     blocker = factory.SubFactory(UserFactory)
     blocked = factory.SubFactory(UserFactory)
+
+
+class LikeFactory(factory.django.DjangoModelFactory[Like]):
+    """Builds a Like by a new User on a new Ready Workout."""
+
+    class Meta:
+        model = Like
+
+    user = factory.SubFactory(UserFactory)
+    workout = factory.SubFactory(WorkoutFactory)
+
+
+class CommentFactory(factory.django.DjangoModelFactory[Comment]):
+    """Builds a Comment by a new User on a new Ready Workout."""
+
+    class Meta:
+        model = Comment
+
+    author = factory.SubFactory(UserFactory)
+    workout = factory.SubFactory(WorkoutFactory)
+    body = factory.Faker("text", max_nb_chars=200)

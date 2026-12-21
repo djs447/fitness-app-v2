@@ -113,6 +113,9 @@ export function buildWorkout(overrides: Partial<Workout> = {}): Workout {
     equipment: "",
     source: "manual_entry",
     processing_status: "ready",
+    like_count: 0,
+    comment_count: 0,
+    viewer_has_liked: false,
     ...overrides,
   };
 }
