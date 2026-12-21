@@ -25,6 +25,7 @@ export function FitUploadEditForm({
   const id = useId();
   const [visibility, setVisibility] = useState(workout.visibility);
   const [allowComments, setAllowComments] = useState(workout.allow_comments);
+  const [hideRoute, setHideRoute] = useState(workout.hide_route);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,6 +35,7 @@ export function FitUploadEditForm({
       description: textOf(form, "description"),
       visibility,
       allow_comments: allowComments,
+      hide_route: hideRoute,
     });
   }
 
@@ -71,6 +73,25 @@ export function FitUploadEditForm({
           }}
         />
         <Label htmlFor={`${id}-comments`}>Allow comments</Label>
+      </div>
+      <div className="flex items-start gap-3">
+        <Checkbox
+          id={`${id}-hide-route`}
+          checked={hideRoute}
+          aria-describedby={`${id}-hide-route-hint`}
+          onCheckedChange={(checked) => {
+            setHideRoute(checked === true);
+          }}
+        />
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={`${id}-hide-route`}>Hide Route</Label>
+          <span
+            id={`${id}-hide-route-hint`}
+            className="text-sm text-muted-foreground"
+          >
+            Only you will see its map and thumbnail.
+          </span>
+        </div>
       </div>
       {hasError && (
         <p role="alert" className="text-sm text-destructive">

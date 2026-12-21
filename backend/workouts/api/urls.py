@@ -5,7 +5,10 @@ from workouts.api.views import (
     FeedListView,
     FitFileDownloadView,
     FitUploadView,
+    MetricSeriesView,
     MyWorkoutListView,
+    RouteThumbnailView,
+    RouteView,
     WorkoutCreateView,
     WorkoutDetailView,
 )
@@ -19,5 +22,8 @@ urlpatterns: list[URLPattern] = [
     path("activity-types/", ActivityTypeListView.as_view(), name="activity-types"),
     path("<int:pk>/", WorkoutDetailView.as_view(), name="detail"),
     path("<int:pk>/fit-file/", FitFileDownloadView.as_view(), name="fit-file"),
+    path("<int:pk>/route/", RouteView.as_view(), name="route"),
+    path("<int:pk>/route/thumbnail/", RouteThumbnailView.as_view(), name="route-thumbnail"),
+    path("<int:pk>/metric-series/", MetricSeriesView.as_view(), name="metric-series"),
     path("uploads/", FitUploadView.as_view(), name="upload"),
 ]

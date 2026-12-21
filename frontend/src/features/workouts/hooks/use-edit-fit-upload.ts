@@ -36,4 +36,5 @@ export interface FitUploadChanges {
   description: string;
   visibility: Visibility;
   allow_comments: boolean;
+  hide_route: boolean;
 }

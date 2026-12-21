@@ -264,7 +264,7 @@ These are deliberately out of launch scope. The launch design should not prevent
 
 | ID | Open decision | Recorded as |
 | --- | --- | --- |
-| OD-001 | Map tile provider for Routes and thumbnails | ADR when chosen |
+| OD-001 | Map tile provider for Routes and thumbnails | Resolved: OpenStreetMap tiles, line-only thumbnails (ADR-0004) |
 | OD-002 | Hosting platform and file storage for original .FIT files | Open; storage interface fixed by ADR-0003 |
 | OD-003 | Library used to parse .FIT files | Resolved: fitdecode (ADR-0002) |
 | OD-004 | Reverse-geocoding service for Locations of FIT Uploads (FUT-013) | ADR when chosen |

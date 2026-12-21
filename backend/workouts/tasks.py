@@ -19,3 +19,13 @@ def read_fit_upload(workout_id: int) -> None:
 def delete_old_failed_workouts() -> None:
     """Delete Failed Workouts older than 30 days, with their files (FR-WKT-009)."""
     FitUploadManager.delete_old_failed()
+
+
+@shared_task
+def reprocess_fit_upload(workout_id: int) -> None:
+    """Read a Ready FIT Upload's file again and swap in its data (FR-WKT-007).
+
+    Args:
+        workout_id: The Workout's id.
+    """
+    FitUploadManager.reprocess(workout_id)

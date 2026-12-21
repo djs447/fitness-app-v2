@@ -24,6 +24,10 @@ function serveWorkout(
     http.get(`/api/workouts/${String(workout.id)}/`, () =>
       HttpResponse.json(workout),
     ),
+    // No series unless a test serves them.
+    http.get(`/api/workouts/${String(workout.id)}/metric-series/`, () =>
+      HttpResponse.json({ detail: "Not found." }, { status: 404 }),
+    ),
     http.get("/api/workouts/mine/", () =>
       HttpResponse.json({ next: null, results: [] }),
     ),
@@ -405,6 +409,7 @@ describe("A FIT Upload's Workout page", () => {
       description: workout.description,
       visibility: "followers",
       allow_comments: true,
+      hide_route: false,
     });
   });
 });

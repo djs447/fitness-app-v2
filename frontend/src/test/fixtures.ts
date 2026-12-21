@@ -122,6 +122,8 @@ export function buildWorkout(overrides: Partial<Workout> = {}): Workout {
     max_speed: null,
     failure_reason: "",
     duplicate_of: null,
+    hide_route: false,
+    has_route: false,
     like_count: 0,
     comment_count: 0,
     viewer_has_liked: false,

@@ -11,7 +11,7 @@ from workouts.activity_types import ActivityType, Metric, activity_type_choices
 from workouts.constants import LengthUnit, MetricKind, SpeedDisplay
 from workouts.managers.fit_upload import FitUploadManager
 from workouts.managers.manual_entry import ManualEntryManager
-from workouts.models import Workout
+from workouts.models import MetricSeries, Route, Workout
 from workouts.utils.time_zones import is_known_time_zone
 
 # Heart rates outside this range are typing mistakes, not Workouts.
@@ -136,6 +136,8 @@ class WorkoutSerializer(serializers.ModelSerializer[Workout]):
     like_count = serializers.IntegerField(read_only=True, default=0)
     comment_count = serializers.IntegerField(read_only=True, default=0)
     viewer_has_liked = serializers.BooleanField(read_only=True, default=False)
+    # Annotated by RouteAccess.with_route_flag(): whether the viewer is shown a Route.
+    has_route = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = Workout
@@ -152,6 +154,8 @@ class WorkoutSerializer(serializers.ModelSerializer[Workout]):
             "max_speed",
             "failure_reason",
             "duplicate_of",
+            "hide_route",
+            "has_route",
             "like_count",
             "comment_count",
             "viewer_has_liked",
@@ -330,7 +334,7 @@ class FitUploadEditSerializer(serializers.ModelSerializer[Workout]):
 
     class Meta:
         model = Workout
-        fields = ("title", "description", "visibility", "allow_comments")
+        fields = ("title", "description", "visibility", "allow_comments", "hide_route")
 
     def update(self, instance: Workout, validated_data: dict[str, Any]) -> Workout:
         """Save the changes; an emptied title falls back to the default.
@@ -354,3 +358,42 @@ class FitUploadEditSerializer(serializers.ModelSerializer[Workout]):
             Its fields, as WorkoutSerializer gives them.
         """
         return WorkoutSerializer(instance, context=self.context).data
+
+
+class RouteSerializer(serializers.ModelSerializer[Route]):
+    """A Route's points, for the Workout page's map (FR-MET-005)."""
+
+    points = serializers.ListField(
+        child=serializers.ListField(child=serializers.FloatField(), min_length=2, max_length=2),
+        help_text="[latitude, longitude] pairs in degrees, start first.",
+    )
+
+    class Meta:
+        model = Route
+        fields = ("points",)
+        read_only_fields = fields
+
+
+class MetricSeriesSerializer(serializers.ModelSerializer[MetricSeries]):
+    """The Metrics recorded over a Workout, for its charts (FR-MET-004).
+
+    Every list shares the elapsed axis; a Metric not recorded is null.
+    """
+
+    elapsed = serializers.ListField(child=serializers.IntegerField())
+    speed = serializers.ListField(
+        child=serializers.FloatField(allow_null=True), allow_null=True, help_text="m/s"
+    )
+    heart_rate = serializers.ListField(
+        child=serializers.FloatField(allow_null=True), allow_null=True, help_text="bpm"
+    )
+    cadence = serializers.ListField(
+        child=serializers.FloatField(allow_null=True),
+        allow_null=True,
+        help_text="In the Activity Type's cadence unit.",
+    )
+
+    class Meta:
+        model = MetricSeries
+        fields = ("elapsed", "speed", "heart_rate", "cadence")
+        read_only_fields = fields

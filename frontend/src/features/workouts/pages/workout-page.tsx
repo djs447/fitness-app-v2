@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,11 @@ import { PageShell } from "@/shared/components/page-shell";
 import { UserAvatar } from "@/shared/components/user-avatar";
 import { nameOf } from "@/shared/lib/names";
 import { formatWorkoutStart } from "@/shared/lib/time";
-import { formatMetric, type UnitSystem } from "@/shared/lib/units";
+import {
+  formatMetric,
+  type MetricDisplay,
+  type UnitSystem,
+} from "@/shared/lib/units";
 
 import { ActivityTypeBadge } from "../components/activity-type-badge";
 import { DeleteWorkoutButton } from "../components/delete-workout-button";
@@ -26,7 +31,8 @@ import { metricValueOf, type Workout, useWorkout } from "../hooks/use-workout";
 /**
  * The Workout page: its summary (FR-MET-003). Its owner can edit any Workout,
  * download a FIT Upload's original file, and delete any Workout; anyone else can Follow or Block the owner.
- * Everyone who can see it can Like it and read and add Comments.
+ * Everyone who can see it can Like it and read and add Comments. A FIT Upload
+ * adds its Route map, where shown, and charts of its Metrics (FR-MET-004, FR-MET-005).
  * Charts and the map come with FIT Uploads.
  */
 export function WorkoutPage() {
@@ -104,6 +110,21 @@ export function WorkoutPage() {
       {workout.data.description && (
         <p className="whitespace-pre-line">{workout.data.description}</p>
       )}
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        {workout.data.has_route && (
+          <RouteMap
+            workoutId={workout.data.id}
+            color={activityType.color}
+            isHidden={workout.data.hide_route}
+          />
+        )}
+        {workout.data.source === "fit_upload" && (
+          <MetricCharts
+            workoutId={workout.data.id}
+            display={displayFor(activityType, currentUser.units)}
+          />
+        )}
+      </Suspense>
       {isOwner && (
         <div className="flex gap-3">
           <Button variant="outline" asChild>
@@ -148,13 +169,7 @@ export function WorkoutPage() {
 
 /** The Activity Type's other recorded Metrics, e.g. Elevation Gain and heart rate. */
 function MetricList({ workout, activityType, units }: MetricListProps) {
-  const display = {
-    lengthUnit: activityType.distance_units[units],
-    units,
-    cadenceUnit: activityType.cadence_unit,
-    speedDisplay: activityType.speed_display,
-    paceDistance: activityType.pace_distance,
-  };
+  const display = displayFor(activityType, units);
   const rows = activityType.metrics.flatMap((metric) => {
     // Distance is already among the quick Metrics above.
     if (metric.kind === "length") return [];
@@ -183,6 +198,30 @@ function MetricList({ workout, activityType, units }: MetricListProps) {
     </dl>
   );
 }
+
+/** How an Activity Type's Metrics are shown in the viewer's units. */
+function displayFor(
+  activityType: ActivityType,
+  units: UnitSystem,
+): MetricDisplay {
+  return {
+    lengthUnit: activityType.distance_units[units],
+    units,
+    cadenceUnit: activityType.cadence_unit,
+    speedDisplay: activityType.speed_display,
+    paceDistance: activityType.pace_distance,
+  };
+}
+
+// MapLibre and Recharts are large and only this page uses them.
+const RouteMap = lazy(async () => {
+  const module = await import("../components/route-map");
+  return { default: module.RouteMap };
+});
+const MetricCharts = lazy(async () => {
+  const module = await import("../components/metric-charts");
+  return { default: module.MetricCharts };
+});
 
 interface MetricListProps {
   workout: Workout;

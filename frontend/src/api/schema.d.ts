@@ -619,6 +619,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workouts/{id}/metric-series/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Return the series.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Workout's id.
+         *
+         *     Returns:
+         *         The series; 404 if there are none the viewer may see.
+         */
+        get: operations["workouts_metric_series_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workouts/{id}/route/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Return the Route's points.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Workout's id.
+         *
+         *     Returns:
+         *         The points; 404 if there is no Route the viewer may see.
+         */
+        get: operations["workouts_route_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workouts/{id}/route/thumbnail/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Return the thumbnail as an SVG image.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Workout's id.
+         *
+         *     Returns:
+         *         The image; 404 if there is no Route the viewer may see.
+         */
+        get: operations["workouts_route_thumbnail_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workouts/activity-types/": {
         parameters: {
             query?: never;
@@ -868,6 +946,20 @@ export interface components {
          * @enum {string}
          */
         MetricKindEnum: "length" | "elevation" | "heart_rate" | "cadence" | "speed";
+        /**
+         * @description The Metrics recorded over a Workout, for its charts (FR-MET-004).
+         *
+         *     Every list shares the elapsed axis; a Metric not recorded is null.
+         */
+        MetricSeries: {
+            elapsed: number[];
+            /** @description m/s */
+            speed: (number | null)[] | null;
+            /** @description bpm */
+            heart_rate: (number | null)[] | null;
+            /** @description In the Activity Type's cadence unit. */
+            cadence: (number | null)[] | null;
+        };
         /** @description The text of a new Comment: 1 to 500 characters once trimmed (FR-INT-003). */
         NewCommentRequest: {
             body: string;
@@ -999,6 +1091,11 @@ export interface components {
          * @enum {string}
          */
         ProcessingStatusEnum: "processing" | "ready" | "failed";
+        /** @description A Route's points, for the Workout page's map (FR-MET-005). */
+        Route: {
+            /** @description [latitude, longitude] pairs in degrees, start first. */
+            points: number[][];
+        };
         /** @description The preferences a User changes from Settings. */
         Settings: {
             approve_followers?: boolean;
@@ -1117,6 +1214,9 @@ export interface components {
             readonly max_speed: number | null;
             readonly failure_reason: string;
             readonly duplicate_of: number | null;
+            readonly hide_route: boolean;
+            /** @default false */
+            readonly has_route: boolean;
             /** @default 0 */
             readonly like_count: number;
             /** @default 0 */
@@ -1864,6 +1964,69 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    workouts_metric_series_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricSeries"];
+                };
+            };
+        };
+    };
+    workouts_route_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+        };
+    };
+    workouts_route_thumbnail_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
                 };
             };
         };
