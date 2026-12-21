@@ -72,6 +72,8 @@ class Workout(models.Model):
         choices=ProcessingStatus.choices,
         default=ProcessingStatus.READY,
     )
+    # FR-WKT-025: the owner can keep the Route from everyone else.
+    hide_route = models.BooleanField("hide Route", default=False)
     # The original file of a FIT Upload, in private storage (FR-WKT-007, ADR-0003).
     fit_file = models.FileField(
         ".FIT file", storage=fit_file_storage, upload_to=fit_file_path, blank=True
@@ -150,3 +152,52 @@ class Workout(models.Model):
         if self.start_time is None or not self.time_zone:
             return None
         return self.start_time.astimezone(ZoneInfo(self.time_zone)).replace(tzinfo=None)
+
+
+class Route(models.Model):
+    """The geographic track of a FIT Upload with GPS data (FR-WKT-002, FR-MET-005).
+
+    Kept apart from Workout so a Feed page never loads its points.
+    """
+
+    workout = models.OneToOneField(Workout, on_delete=models.CASCADE, related_name="route")
+    # [latitude, longitude] pairs in degrees, at most MAX_TRACK_POINTS of them.
+    points = models.JSONField()
+    # The card's thumbnail: the line alone, drawn when the file is read (ADR-0004).
+    thumbnail_svg = models.TextField("thumbnail (SVG)")
+
+    def __str__(self) -> str:
+        """Name the Workout, for the admin.
+
+        Returns:
+            A short description.
+        """
+        return f"Route of {self.workout}"
+
+
+class MetricSeries(models.Model):
+    """The Metrics a FIT Upload recorded over time, for its charts (FR-MET-004).
+
+    Every list shares the elapsed axis; a Metric the file never recorded is null.
+    """
+
+    workout = models.OneToOneField(Workout, on_delete=models.CASCADE, related_name="metric_series")
+    # Seconds since the start, at most MAX_TRACK_POINTS of them.
+    elapsed = models.JSONField()
+    # Metres per second.
+    speed = models.JSONField(null=True, blank=True)
+    # Beats per minute.
+    heart_rate = models.JSONField(null=True, blank=True)
+    # In the Activity Type's cadence unit.
+    cadence = models.JSONField(null=True, blank=True)
+
+    class Meta:
+        verbose_name_plural = "metric series"
+
+    def __str__(self) -> str:
+        """Name the Workout, for the admin.
+
+        Returns:
+            A short description.
+        """
+        return f"Metric series of {self.workout}"

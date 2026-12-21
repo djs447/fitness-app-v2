@@ -97,3 +97,10 @@ class SpeedDisplay(models.TextChoices):
 
     PACE = "pace", "Pace"
     SPEED = "speed", "Speed"
+
+
+# FR-WKT-002: the most points a stored Route, and each stored series, keeps.
+MAX_TRACK_POINTS = 1000
+# The Route thumbnail's size on a Workout Card, in CSS pixels (FR-FEED-005).
+THUMBNAIL_WIDTH = 320
+THUMBNAIL_HEIGHT = 160

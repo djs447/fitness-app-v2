@@ -47,6 +47,43 @@ class FitSession:
 
 
 @dataclass
+class FitRecord:
+    """One sample of an activity, `offset` seconds after its start; None leaves a field out."""
+
+    offset: int
+    position: tuple[float, float] | None = None
+    speed: float | None = None
+    heart_rate: int | None = None
+    cadence: int | None = None
+
+
+def track(
+    count: int, start: tuple[float, float] = (40.0150, -105.2705), step: float = 0.0005
+) -> list[FitRecord]:
+    """Build `count` one-second samples moving north-east, with speed, heart rate and cadence.
+
+    Args:
+        count: How many samples.
+        start: The first position, in degrees.
+        step: Degrees moved each second in latitude and longitude.
+
+    Returns:
+        The samples, in time order.
+    """
+    lat, lon = start
+    return [
+        FitRecord(
+            offset=n,
+            position=(lat + n * step, lon + n * step),
+            speed=3.0 + (n % 10) / 10,
+            heart_rate=140 + n % 20,
+            cadence=80 + n % 5,
+        )
+        for n in range(count)
+    ]
+
+
+@dataclass
 class FitDevice:
     """The recording device the file's file_id message names."""
 
@@ -55,19 +92,24 @@ class FitDevice:
     serial_number: int = 3_456_789_012
 
 
-def build_fit(sessions: list[FitSession] | None = None, device: FitDevice | None = None) -> bytes:
-    """Encode an activity file with a file_id message and one session message each.
+def build_fit(
+    sessions: list[FitSession] | None = None,
+    device: FitDevice | None = None,
+    records: list[FitRecord] | None = None,
+) -> bytes:
+    """Encode an activity file: file_id, then any record samples, then the sessions.
 
     Args:
         sessions: The sessions to write; one default Run when left out.
         device: The recording device; a default Garmin when left out.
+        records: Samples timed from the first session's start; none when left out.
 
     Returns:
         The bytes of a .FIT file, with valid header and file CRCs.
     """
     device = device or FitDevice()
     sessions = sessions if sessions is not None else [FitSession()]
-    records = _message(
+    messages = _message(
         0,
         0,
         [
@@ -78,11 +120,14 @@ def build_fit(sessions: list[FitSession] | None = None, device: FitDevice | None
             (4, "uint32", _fit_time(sessions[0].start_time if sessions else FIT_EPOCH)),
         ],
     )
+    start = sessions[0].start_time if sessions else FIT_EPOCH
+    for record in records or []:
+        messages += _message(2, 20, _record_fields(record, start))
     for session in sessions:
-        records += _message(1, 18, _session_fields(session))
-    header = struct.pack("<BBHI4s", 14, 0x20, 2132, len(records), b".FIT")
+        messages += _message(1, 18, _session_fields(session))
+    header = struct.pack("<BBHI4s", 14, 0x20, 2132, len(messages), b".FIT")
     header += struct.pack("<H", _crc(header))
-    body = header + records
+    body = header + messages
     return body + struct.pack("<H", _crc(body))
 
 
@@ -105,6 +150,19 @@ def _session_fields(session: FitSession) -> list[tuple[int, str, int]]:
     if session.start_position is not None:
         lat, lon = session.start_position
         fields += [(3, "sint32", _semicircles(lat)), (4, "sint32", _semicircles(lon))]
+    return [(num, kind, value) for num, kind, value in fields if value is not None]
+
+
+def _record_fields(record: FitRecord, start: datetime) -> list[tuple[int, str, int]]:
+    fields: list[tuple[int, str, int | None]] = [
+        (253, "uint32", _fit_time(start + timedelta(seconds=record.offset))),
+        (3, "uint8", record.heart_rate),
+        (4, "uint8", record.cadence),
+        (73, "uint32", _scaled(record.speed, 1000)),
+    ]
+    if record.position is not None:
+        lat, lon = record.position
+        fields += [(0, "sint32", _semicircles(lat)), (1, "sint32", _semicircles(lon))]
     return [(num, kind, value) for num, kind, value in fields if value is not None]
 
 

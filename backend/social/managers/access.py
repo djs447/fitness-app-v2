@@ -7,7 +7,7 @@ from social.constants import FollowStatus, Visibility
 from social.models import Block, Follow
 from workouts.constants import ProcessingStatus
 from workouts.managers.workouts import WorkoutQuerySet
-from workouts.models import Workout
+from workouts.models import MetricSeries, Route, Workout
 
 
 class WorkoutAccess:
@@ -162,3 +162,59 @@ class InteractionAccess:
         """
         counted = rows.order_by().values("workout").annotate(total=Count("pk")).values("total")
         return Coalesce(Subquery(counted, output_field=IntegerField()), 0)
+
+
+class RouteAccess:
+    """Decides who sees a Workout's Route and its Metric series (FR-SOC-007, FR-WKT-025).
+
+    A Route goes with its Workout's access, and further only to the owner once
+    they hide it. Metric series go with the Workout's access alone.
+    """
+
+    @classmethod
+    def routes_seen_by(cls, viewer: User) -> QuerySet[Route]:
+        """Return the Routes the viewer may see.
+
+        Args:
+            viewer: The signed-in User.
+
+        Returns:
+            Routes of Ready Workouts the viewer may see, leaving out hidden ones
+            unless the viewer owns them.
+        """
+        return Route.objects.filter(workout__in=WorkoutAccess.visible_to(viewer).ready()).filter(
+            cls._shown_to(viewer, "workout__")
+        )
+
+    @classmethod
+    def series_seen_by(cls, viewer: User) -> QuerySet[MetricSeries]:
+        """Return the Metric series the viewer may see.
+
+        Args:
+            viewer: The signed-in User.
+
+        Returns:
+            Series of Ready Workouts the viewer may see.
+        """
+        return MetricSeries.objects.filter(workout__in=WorkoutAccess.visible_to(viewer).ready())
+
+    @classmethod
+    def with_route_flag(cls, workouts: WorkoutQuerySet, viewer: User) -> WorkoutQuerySet:
+        """Annotate each Workout with has_route: whether the viewer is shown its Route.
+
+        Args:
+            workouts: Workouts the viewer may already see.
+            viewer: The signed-in User.
+
+        Returns:
+            The same Workouts with the has_route annotation.
+        """
+        shown = Route.objects.filter(workout=OuterRef("pk")).filter(
+            cls._shown_to(viewer, "workout__")
+        )
+        return workouts.annotate(has_route=Exists(shown))
+
+    @classmethod
+    def _shown_to(cls, viewer: User, prefix: str) -> Q:
+        # The owner always sees their Route; others only while it is not hidden.
+        return Q(**{f"{prefix}owner": viewer}) | Q(**{f"{prefix}hide_route": False})

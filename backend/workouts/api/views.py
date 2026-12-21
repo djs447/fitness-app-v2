@@ -1,6 +1,6 @@
 from typing import cast
 
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
@@ -12,7 +12,7 @@ from rest_framework.serializers import ListSerializer
 from rest_framework.views import APIView
 
 from accounts.models import User
-from social.managers.access import InteractionAccess, WorkoutAccess
+from social.managers.access import InteractionAccess, RouteAccess, WorkoutAccess
 from workouts.activity_types import ACTIVITY_TYPES, ActivityType
 from workouts.api.pagination import StartTimeKeysetPagination
 from workouts.api.permissions import IsOwnerOrReadOnly
@@ -25,6 +25,8 @@ from workouts.serializers import (
     FitUploadEditSerializer,
     FitUploadSerializer,
     ManualEntrySerializer,
+    MetricSeriesSerializer,
+    RouteSerializer,
     WorkoutSerializer,
 )
 
@@ -93,7 +95,7 @@ class WorkoutDetailView(generics.RetrieveUpdateDestroyAPIView[Workout]):
             The viewer's visible Workouts, with their Like and Comment counts.
         """
         viewer = cast(User, self.request.user)
-        return InteractionAccess.with_counts(WorkoutAccess.visible_to(viewer).with_owner(), viewer)
+        return _for_display(WorkoutAccess.visible_to(viewer).with_owner(), viewer)
 
 
 class MyWorkoutListView(generics.ListAPIView[Workout]):
@@ -109,9 +111,7 @@ class MyWorkoutListView(generics.ListAPIView[Workout]):
             Every Workout the signed-in User owns, with their Like and Comment counts.
         """
         viewer = cast(User, self.request.user)
-        return InteractionAccess.with_counts(
-            Workout.objects.filter(owner=viewer).with_owner(), viewer
-        )
+        return _for_display(Workout.objects.filter(owner=viewer).with_owner(), viewer)
 
     def list(self, request: Request) -> Response:
         """Return one page, with unfinished uploads above the first.
@@ -151,7 +151,7 @@ class FeedListView(generics.ListAPIView[Workout]):
             paginator orders them.
         """
         viewer = cast(User, self.request.user)
-        return InteractionAccess.with_counts(FeedManager.workouts_for(viewer), viewer)
+        return _for_display(FeedManager.workouts_for(viewer), viewer)
 
 
 @extend_schema_view(
@@ -192,3 +192,76 @@ class FitFileDownloadView(APIView):
             filename=f"workout-{workout.pk}.fit",
             content_type="application/octet-stream",
         )
+
+
+class RouteView(APIView):
+    """A Workout's Route, for the map, to those allowed to see it (FR-MET-005, FR-WKT-025)."""
+
+    @extend_schema(responses=RouteSerializer)
+    def get(self, request: Request, pk: int) -> Response:
+        """Return the Route's points.
+
+        Args:
+            request: The signed-in User's request.
+            pk: The Workout's id.
+
+        Returns:
+            The points; 404 if there is no Route the viewer may see.
+        """
+        route = get_object_or_404(
+            RouteAccess.routes_seen_by(cast(User, request.user)), workout_id=pk
+        )
+        return Response(RouteSerializer(route).data)
+
+
+class RouteThumbnailView(APIView):
+    """A Route's thumbnail image for Workout Cards (FR-FEED-005).
+
+    Served through the same access rules as the Route, never from a public URL.
+    """
+
+    @extend_schema(responses={(200, "image/svg+xml"): bytes})
+    def get(self, request: Request, pk: int) -> HttpResponse:
+        """Return the thumbnail as an SVG image.
+
+        Args:
+            request: The signed-in User's request.
+            pk: The Workout's id.
+
+        Returns:
+            The image; 404 if there is no Route the viewer may see.
+        """
+        route = get_object_or_404(
+            RouteAccess.routes_seen_by(cast(User, request.user)), workout_id=pk
+        )
+        response = HttpResponse(route.thumbnail_svg, content_type="image/svg+xml")
+        # Drawn by this system, but an SVG can carry script: forbid anything active.
+        response["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
+        # Only this browser may keep it, as access can change (FR-SOC-008).
+        response["Cache-Control"] = "private, max-age=300"
+        return response
+
+
+class MetricSeriesView(APIView):
+    """A Workout's Metrics over time, for its charts (FR-MET-004, FR-SOC-007)."""
+
+    @extend_schema(responses=MetricSeriesSerializer)
+    def get(self, request: Request, pk: int) -> Response:
+        """Return the series.
+
+        Args:
+            request: The signed-in User's request.
+            pk: The Workout's id.
+
+        Returns:
+            The series; 404 if there are none the viewer may see.
+        """
+        series = get_object_or_404(
+            RouteAccess.series_seen_by(cast(User, request.user)), workout_id=pk
+        )
+        return Response(MetricSeriesSerializer(series).data)
+
+
+def _for_display(workouts: WorkoutQuerySet, viewer: User) -> WorkoutQuerySet:
+    # Every Workout response carries its counts and whether the viewer sees a Route.
+    return RouteAccess.with_route_flag(InteractionAccess.with_counts(workouts, viewer), viewer)

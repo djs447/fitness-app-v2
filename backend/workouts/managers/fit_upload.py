@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta
 
 from django.core.files.uploadedfile import UploadedFile
@@ -23,9 +24,19 @@ from workouts.constants import (
     WorkoutSource,
 )
 from workouts.managers.manual_entry import ManualEntryManager
-from workouts.models import Workout
-from workouts.utils.fit_files import FitReadError, FitSummary, looks_like_fit, read_fit_summary
+from workouts.managers.workouts import WorkoutQuerySet
+from workouts.models import MetricSeries, Route, Workout
+from workouts.utils.fit_files import (
+    FitActivity,
+    FitReadError,
+    FitSummary,
+    looks_like_fit,
+    read_fit,
+)
 from workouts.utils.time_zones import is_known_time_zone, zone_at
+from workouts.utils.tracks import metric_series, route_points, route_thumbnail_svg
+
+logger = logging.getLogger(__name__)
 
 
 class FitUploadManager:
@@ -112,22 +123,81 @@ class FitUploadManager:
             if workout is None:
                 return
             try:
-                with workout.fit_file.open("rb") as stream:
-                    summary = read_fit_summary(stream)
+                activity = cls._read(workout)
             except FitReadError:
                 cls._fail(workout, FailureReason.UNREADABLE)
                 return
-            if summary.session_count > 1 or summary.sport == "multisport":
-                cls._fail(workout, FailureReason.MULTISPORT)
+            problem = cls._problem(activity.summary)
+            if problem is not None:
+                cls._fail(workout, problem)
                 return
-            if summary.duration <= 0:
-                cls._fail(workout, FailureReason.NO_DURATION)
-                return
-            duplicate = cls._duplicate_of(workout, summary)
+            duplicate = cls._duplicate_of(workout, activity.summary)
             if duplicate is not None:
                 cls._fail(workout, FailureReason.DUPLICATE, duplicate_of=duplicate)
                 return
-            cls._fill(workout, summary)
+            cls._apply_recorded(workout, activity)
+            workout.title = ManualEntryManager.default_title(
+                get_activity_type(workout.activity_type),
+                workout.other_label,
+                activity.summary.start_time,
+                workout.time_zone,
+            )
+            workout.processing_status = ProcessingStatus.READY
+            workout.save()
+            cls._store_tracks(workout, activity)
+
+    @classmethod
+    def reprocess(cls, workout_id: int) -> None:
+        """Read a Ready FIT Upload's file again and swap in its data (FR-WKT-007).
+
+        The Workout stays Ready and keeps its old data until the new data is
+        complete, then all of it changes in one transaction. If the file can no
+        longer be read, nothing changes. The owner's title, description,
+        Visibility, allow-comments and Hide Route stay as they chose.
+
+        Args:
+            workout_id: The Workout's id.
+        """
+        workout = cls._reprocessable().filter(pk=workout_id).first()
+        if workout is None:
+            return
+        try:
+            activity = cls._read(workout)
+        except FitReadError:
+            logger.warning("Re-processing Workout %s: its file could not be read.", workout_id)
+            return
+        if cls._problem(activity.summary) is not None:
+            logger.warning("Re-processing Workout %s: its file is no longer usable.", workout_id)
+            return
+        with transaction.atomic():
+            workout = cls._reprocessable().select_for_update().filter(pk=workout_id).first()
+            if workout is None:
+                return
+            cls._apply_recorded(workout, activity)
+            workout.save()
+            cls._store_tracks(workout, activity)
+
+    @classmethod
+    def reprocessable_ids(cls) -> list[int]:
+        """List every Workout re-processing applies to: each Ready FIT Upload.
+
+        Returns:
+            Their ids, oldest first.
+        """
+        return list(cls._reprocessable().order_by("pk").values_list("pk", flat=True))
+
+    @classmethod
+    def queue_reprocessing(cls, workout_ids: list[int]) -> None:
+        """Hand Workouts to Celery to be re-processed one by one.
+
+        Args:
+            workout_ids: The Workouts' ids.
+        """
+        # tasks imports this module, so importing it at the top would be circular.
+        from workouts.tasks import reprocess_fit_upload
+
+        for workout_id in workout_ids:
+            reprocess_fit_upload.delay(workout_id)
 
     @classmethod
     def update(cls, workout: Workout, values: dict[str, object]) -> Workout:
@@ -195,7 +265,50 @@ class FitUploadManager:
         workout.save()
 
     @classmethod
-    def _fill(cls, workout: Workout, summary: FitSummary) -> None:
+    def _reprocessable(cls) -> WorkoutQuerySet:
+        return Workout.objects.ready().filter(source=WorkoutSource.FIT_UPLOAD).exclude(fit_file="")
+
+    @classmethod
+    def _read(cls, workout: Workout) -> FitActivity:
+        with workout.fit_file.open("rb") as stream:
+            return read_fit(stream)
+
+    @classmethod
+    def _problem(cls, summary: FitSummary) -> FailureReason | None:
+        # Reasons a readable file still cannot be a Workout (FR-WKT-004).
+        if summary.session_count > 1 or summary.sport == "multisport":
+            return FailureReason.MULTISPORT
+        if summary.duration <= 0:
+            return FailureReason.NO_DURATION
+        return None
+
+    @classmethod
+    def _store_tracks(cls, workout: Workout, activity: FitActivity) -> None:
+        # Replaces any earlier Route and series, so re-processing swaps them too.
+        activity_type = get_activity_type(workout.activity_type)
+        points = [] if workout.indoor else route_points(activity.samples)
+        if points:
+            Route.objects.update_or_create(
+                workout=workout,
+                defaults={
+                    "points": points,
+                    "thumbnail_svg": route_thumbnail_svg(points, activity_type.color),
+                },
+            )
+        else:
+            Route.objects.filter(workout=workout).delete()
+        if activity.samples:
+            MetricSeries.objects.update_or_create(
+                workout=workout,
+                defaults=metric_series(activity.samples, activity_type.fit_cadence_scale),
+            )
+        else:
+            MetricSeries.objects.filter(workout=workout).delete()
+
+    @classmethod
+    def _apply_recorded(cls, workout: Workout, activity: FitActivity) -> None:
+        # Everything read from the file; the owner's own choices are left alone.
+        summary = activity.summary
         activity_type = activity_type_for_fit_sport(summary.sport)
         indoor = summary.sub_sport in FIT_INDOOR_SUB_SPORTS
         workout.activity_type = activity_type.key
@@ -223,11 +336,6 @@ class FitUploadManager:
                 indoor and METRICS[key].hidden_when_indoor
             )
             setattr(workout, key, value if applies else None)
-        workout.title = ManualEntryManager.default_title(
-            activity_type, workout.other_label, workout.start_time, workout.time_zone
-        )
-        workout.processing_status = ProcessingStatus.READY
-        workout.save()
 
     @classmethod
     def _label(cls, activity_type: ActivityType, sport: str) -> str:
