@@ -1,8 +1,4 @@
-"""Tests for the Feed: the viewer's own Workouts and those of the Users they follow.
-
-Follow does not exist yet, so for now the Feed holds the viewer's own Ready
-Workouts. The followed Users' cases arrive with the Follow model.
-"""
+"""Tests for the Feed: the viewer's own Workouts and those of the Users they follow."""
 
 from typing import Any
 
@@ -13,7 +9,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from social.constants import Visibility
-from tests.factories import UserFactory, WorkoutFactory
+from tests.factories import BlockFactory, FollowFactory, UserFactory, WorkoutFactory
 
 
 def ids(page: dict[str, Any]) -> list[int]:
@@ -96,3 +92,54 @@ def test_feed_loads_twenty_at_a_time(signed_in_client: APIClient, user: User) ->
     assert ids(first) == [w.pk for w in workouts[:20]]
     assert ids(second) == [w.pk for w in workouts[20:]]
     assert second["next"] is None
+
+
+def test_feed_shows_workouts_of_users_i_follow(signed_in_client: APIClient, user: User) -> None:
+    """A followed User's Everyone and Followers Workouts join the viewer's own."""
+    # FR-FEED-002
+    followed = UserFactory.create()
+    FollowFactory.create(follower=user, followed=followed)
+    own = WorkoutFactory.create(owner=user)
+    public = WorkoutFactory.create(owner=followed, visibility=Visibility.EVERYONE)
+    followers = WorkoutFactory.create(owner=followed, visibility=Visibility.FOLLOWERS)
+    WorkoutFactory.create(owner=followed, visibility=Visibility.ONLY_ME)
+
+    response = signed_in_client.get(reverse("workouts:feed"))
+
+    assert ids(response.json()) == [own.pk, public.pk, followers.pk]
+
+
+def test_feed_leaves_out_pending_follow_requests(signed_in_client: APIClient, user: User) -> None:
+    """A Follow Request not yet accepted adds nothing to the Feed."""
+    # FR-SOC-003
+    follow = FollowFactory.create(follower=user, requested=True)
+    WorkoutFactory.create(owner=follow.followed, visibility=Visibility.EVERYONE)
+
+    response = signed_in_client.get(reverse("workouts:feed"))
+
+    assert ids(response.json()) == []
+
+
+def test_feed_leaves_out_unfinished_workouts_of_users_i_follow(
+    signed_in_client: APIClient, user: User
+) -> None:
+    """A followed User's Processing Workout stays out of the Feed."""
+    # FR-WKT-008
+    follow = FollowFactory.create(follower=user)
+    WorkoutFactory.create(owner=follow.followed, processing=True)
+
+    response = signed_in_client.get(reverse("workouts:feed"))
+
+    assert ids(response.json()) == []
+
+
+def test_feed_leaves_out_a_user_who_blocked_me(signed_in_client: APIClient, user: User) -> None:
+    """A Block hides the blocker's Workouts even if a Follow row were left behind."""
+    # FR-SOC-012
+    follow = FollowFactory.create(follower=user)
+    BlockFactory.create(blocker=follow.followed, blocked=user)
+    WorkoutFactory.create(owner=follow.followed, visibility=Visibility.EVERYONE)
+
+    response = signed_in_client.get(reverse("workouts:feed"))
+
+    assert ids(response.json()) == []

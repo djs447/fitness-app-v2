@@ -16,11 +16,16 @@ class UserAdmin(DjangoUserAdmin[User]):
     fieldsets = (
         *(DjangoUserAdmin.fieldsets or ()),
         ("Email verification", {"fields": ("email_verified_at",)}),
-        ("Profile and preferences", {"fields": ("display_name", "units", "default_visibility")}),
+        (
+            "Profile and preferences",
+            {"fields": ("display_name", "units", "default_visibility", "approve_followers")},
+        ),
     )
     add_fieldsets = (
         (None, {"classes": ("wide",), "fields": ("username", "email", "password1", "password2")}),
     )
+    # Changed only through Settings, whose rule also accepts pending Follow Requests.
+    readonly_fields = ("approve_followers",)
     actions = ("mark_email_verified",)
 
     @admin.action(description="Mark the selected Users' Emails as verified")

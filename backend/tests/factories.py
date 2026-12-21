@@ -6,7 +6,8 @@ import factory
 from django.utils import timezone
 
 from accounts.models import User
-from social.constants import Visibility
+from social.constants import FollowStatus, Visibility
+from social.models import Block, Follow
 from workouts.constants import ProcessingStatus, WorkoutSource
 from workouts.models import Workout
 
@@ -81,3 +82,28 @@ class WorkoutFactory(factory.django.DjangoModelFactory[Workout]):
     visibility = Visibility.EVERYONE
     source = WorkoutSource.MANUAL_ENTRY
     processing_status = ProcessingStatus.READY
+
+
+class FollowFactory(factory.django.DjangoModelFactory[Follow]):
+    """Builds an accepted Follow from one new User to another."""
+
+    class Meta:
+        model = Follow
+
+    class Params:
+        # A Follow Request still waiting for the followed User's answer.
+        requested = factory.Trait(status=FollowStatus.REQUESTED)
+
+    follower = factory.SubFactory(UserFactory)
+    followed = factory.SubFactory(UserFactory)
+    status = FollowStatus.ACCEPTED
+
+
+class BlockFactory(factory.django.DjangoModelFactory[Block]):
+    """Builds a Block by one new User of another."""
+
+    class Meta:
+        model = Block
+
+    blocker = factory.SubFactory(UserFactory)
+    blocked = factory.SubFactory(UserFactory)
