@@ -1,4 +1,11 @@
-import { CircleUser, LogOut, Menu, NotebookPen, Plus } from "lucide-react";
+import {
+  CircleUser,
+  LogOut,
+  Menu,
+  NotebookPen,
+  Plus,
+  Settings,
+} from "lucide-react";
 import { Link, NavLink } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -29,7 +36,8 @@ import { NAV_ITEMS } from "./nav-items";
 
 /**
  * The header for signed-in Users: the tabs, the Add Workout menu, the
- * Followers menu while Follow Requests wait, and an account menu with Sign out.
+ * Followers menu while Follow Requests wait, and an account menu with
+ * Settings and Sign out.
  * Below the small breakpoint the tabs move into a side menu.
  */
 export function AppHeader() {
@@ -127,6 +135,12 @@ function AccountMenu() {
           Signed in as {currentUser.username}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/settings">
+            <Settings aria-hidden="true" />
+            Settings
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           disabled={signOut.isPending}
           onSelect={() => {
