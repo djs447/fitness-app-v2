@@ -51,4 +51,3 @@ def test_admin_can_accept_follow_requests(operator_client: APIClient) -> None:
 
     request.refresh_from_db()
     assert request.status == FollowStatus.ACCEPTED
-

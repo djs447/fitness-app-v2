@@ -54,6 +54,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reads and changes the signed-in User's own Settings. */
+        get: operations["accounts_settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Reads and changes the signed-in User's own Settings. */
+        patch: operations["accounts_settings_partial_update"];
+        trace?: never;
+    };
     "/api/accounts/sign-in/": {
         parameters: {
             query?: never;
@@ -124,6 +142,217 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/blocks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The Users the viewer has blocked, by Username (FR-SOC-013).
+         *
+         *     Unpaged: a User blocks few others, and Settings lists them all.
+         */
+        get: operations["social_blocks_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/follow-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description List the latest waiting requests, and how many wait in all.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *
+         *     Returns:
+         *         The count and the latest requests, newest first.
+         */
+        get: operations["social_follow_requests_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/follow-requests/{id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Accept one of the viewer's waiting requests.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Follow Request's id.
+         *
+         *     Returns:
+         *         An empty 204; 404 if no such request waits for the viewer.
+         *
+         *     Raises:
+         *         NotFound: If no such request waits for the viewer.
+         */
+        post: operations["social_follow_requests_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/follow-requests/{id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Decline one of the viewer's waiting requests.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Follow Request's id.
+         *
+         *     Returns:
+         *         An empty 204.
+         *
+         *     Raises:
+         *         NotFound: If no such request waits for the viewer.
+         */
+        post: operations["social_follow_requests_decline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/users/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Finds other Users by Username or display name, 20 at a time (FR-SOC-009). */
+        get: operations["social_users_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/users/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One other User's summary and Follow state, for a Follow button (FR-SOC-010). */
+        get: operations["social_users_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/users/{id}/block/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Block a User, removing every Follow between the two.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The User to block.
+         *
+         *     Returns:
+         *         Their summary, now Blocked.
+         */
+        post: operations["social_users_block_create"];
+        /**
+         * @description Unblock a User. No earlier Follow comes back.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The User to unblock.
+         *
+         *     Returns:
+         *         Their summary with the new Follow state.
+         */
+        delete: operations["social_users_block_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/users/{id}/follow/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Follow a User, or send a Follow Request when they approve Followers.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The User to follow.
+         *
+         *     Returns:
+         *         Their summary with the new Follow state; 404 if they cannot be found,
+         *         409 if the viewer has blocked them.
+         */
+        post: operations["social_users_follow_create"];
+        /**
+         * @description Stop following a User, or withdraw a Follow Request.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The User to unfollow.
+         *
+         *     Returns:
+         *         Their summary with the new Follow state.
+         */
+        delete: operations["social_users_follow_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -267,6 +496,26 @@ export interface components {
             metric: components["schemas"]["LengthUnitEnum"];
             imperial: components["schemas"]["LengthUnitEnum"];
         };
+        /** @description A Follow Request waiting for the viewer's answer (FR-SOC-003). */
+        FollowRequest: {
+            readonly id: number;
+            readonly follower: components["schemas"]["UserName"];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description The latest waiting Follow Requests, and how many wait in all. */
+        FollowRequestList: {
+            count: number;
+            results: components["schemas"]["FollowRequest"][];
+        };
+        /**
+         * @description * `not_following` - Follow
+         *     * `requested` - Requested
+         *     * `following` - Following
+         *     * `blocked` - Blocked
+         * @enum {string}
+         */
+        FollowStateEnum: "not_following" | "requested" | "following" | "blocked";
         Health: {
             status: string;
         };
@@ -333,6 +582,19 @@ export interface components {
         MetricKindEnum: "length" | "elevation" | "heart_rate";
         /** @enum {unknown} */
         NullEnum: null;
+        PaginatedUserSummaryList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["UserSummary"][];
+        };
         PaginatedWorkoutList: {
             /** Format: uri */
             next: string | null;
@@ -376,6 +638,10 @@ export interface components {
             allow_comments?: boolean;
             location?: string;
         };
+        /** @description The preferences a User changes from Settings. */
+        PatchedSettingsRequest: {
+            approve_followers?: boolean;
+        };
         /**
          * @description * `processing` - Processing
          *     * `ready` - Ready
@@ -383,6 +649,10 @@ export interface components {
          * @enum {string}
          */
         ProcessingStatusEnum: "processing" | "ready" | "failed";
+        /** @description The preferences a User changes from Settings. */
+        Settings: {
+            approve_followers?: boolean;
+        };
         /** @description Why a sign-in was refused, and how long to wait when rate-limited. */
         SignInError: {
             code: components["schemas"]["SignInErrorCodeEnum"];
@@ -415,6 +685,25 @@ export interface components {
          * @enum {string}
          */
         UnitSystemEnum: "metric" | "imperial";
+        /** @description Who a User is, as a list of names shows them. */
+        UserName: {
+            readonly id: number;
+            /** @description 150 characters or fewer. Letters, numbers and . + - _ only. */
+            readonly username: string;
+            readonly display_name: string;
+        };
+        /**
+         * @description Another User, with the viewer's Follow state toward them (FR-SOC-010).
+         *
+         *     Reads follow_state from the annotation UserDirectory adds.
+         */
+        UserSummary: {
+            readonly id: number;
+            /** @description 150 characters or fewer. Letters, numbers and . + - _ only. */
+            readonly username: string;
+            readonly display_name: string;
+            readonly follow_state: components["schemas"]["FollowStateEnum"];
+        };
         /**
          * @description * `everyone` - Everyone
          *     * `followers` - Followers
@@ -520,6 +809,49 @@ export interface operations {
             };
         };
     };
+    accounts_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
+    accounts_settings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSettingsRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
     accounts_sign_in_create: {
         parameters: {
             query?: never;
@@ -602,6 +934,217 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Health"];
                 };
+            };
+        };
+    };
+    social_blocks_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"][];
+                };
+            };
+        };
+    };
+    social_follow_requests_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowRequestList"];
+                };
+            };
+        };
+    };
+    social_follow_requests_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    social_follow_requests_decline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    social_users_list: {
+        parameters: {
+            query: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedUserSummaryList"];
+                };
+            };
+        };
+    };
+    social_users_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"];
+                };
+            };
+        };
+    };
+    social_users_block_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"];
+                };
+            };
+        };
+    };
+    social_users_block_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    social_users_follow_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"];
+                };
+            };
+            /** @description No response body */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    social_users_follow_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
