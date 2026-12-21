@@ -5,6 +5,7 @@ import {
   NotebookPen,
   Plus,
   Settings,
+  Upload,
 } from "lucide-react";
 import { Link, NavLink } from "react-router";
 
@@ -86,8 +87,7 @@ export function AppHeader() {
 }
 
 /**
- * The "+" menu for adding a Workout (FR-FEED-001). FIT Upload joins Manual
- * Entry here once uploads exist.
+ * The "+" menu for adding a Workout (FR-FEED-001): FIT Upload or Manual Entry.
  */
 function AddWorkoutMenu() {
   return (
@@ -105,6 +105,12 @@ function AddWorkoutMenu() {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>Add Workout</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/workouts/upload">
+            <Upload aria-hidden="true" />
+            Upload .FIT file
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/workouts/new">
             <NotebookPen aria-hidden="true" />

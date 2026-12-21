@@ -325,3 +325,86 @@ describe("Comments on the Workout page", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("A FIT Upload's Workout page", () => {
+  it("lets the owner download the original file", async () => {
+    // FR-WKT-007
+    serveSignedInSession();
+    const workout = buildWorkout({ title: "Uploaded", source: "fit_upload" });
+    serveWorkout(workout);
+    renderRoutes(routes, `/workouts/${String(workout.id)}`);
+
+    expect(
+      await screen.findByRole("link", { name: "Download .FIT file" }),
+    ).toHaveAttribute("href", `/api/workouts/${String(workout.id)}/fit-file/`);
+  });
+
+  it("offers no download of a Manual Entry or anyone else's file", async () => {
+    serveSignedInSession();
+    const manual = buildWorkout({ title: "Typed in" });
+    const theirs = buildWorkout({
+      title: "Theirs",
+      source: "fit_upload",
+      owner: { id: 2, username: "other", display_name: "" },
+    });
+    serveWorkout(manual);
+    serveWorkout(theirs);
+    server.use(
+      http.get("/api/social/users/2/", () =>
+        HttpResponse.json(buildUserSummary({ id: 2, username: "other" })),
+      ),
+    );
+
+    const first = renderRoutes(routes, `/workouts/${String(manual.id)}`);
+    await screen.findByRole("heading", { name: "Typed in" });
+    expect(
+      screen.queryByRole("link", { name: "Download .FIT file" }),
+    ).not.toBeInTheDocument();
+    first.unmount();
+
+    renderRoutes(routes, `/workouts/${String(theirs.id)}`);
+    await screen.findByRole("heading", { name: "Theirs" });
+    expect(
+      screen.queryByRole("link", { name: "Download .FIT file" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("edits only what is not recorded data", async () => {
+    // FR-WKT-023, FR-WKT-024
+    serveSignedInSession();
+    const workout = buildWorkout({
+      title: "Saturday Run",
+      source: "fit_upload",
+      visibility: "followers",
+    });
+    serveWorkout(workout);
+    let sent: Record<string, unknown> | undefined;
+    server.use(
+      http.patch(
+        `/api/workouts/${String(workout.id)}/`,
+        async ({ request }) => {
+          sent = (await request.json()) as Record<string, unknown>;
+          return HttpResponse.json({ ...workout, title: "Tempo" });
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    renderRoutes(routes, `/workouts/${String(workout.id)}/edit`);
+
+    const title = await screen.findByLabelText("Title");
+    expect(screen.queryByLabelText("Distance")).not.toBeInTheDocument();
+    await user.clear(title);
+    await user.type(title, "Tempo");
+    await user.click(screen.getByRole("button", { name: "Save Workout" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Tempo" }),
+    ).toBeInTheDocument();
+    expect(sent).toEqual({
+      title: "Tempo",
+      description: workout.description,
+      visibility: "followers",
+      allow_comments: true,
+    });
+  });
+});

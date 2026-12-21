@@ -129,3 +129,91 @@ describe("My Workouts", () => {
     ).toHaveAttribute("href", "/workouts/new");
   });
 });
+
+describe("Upload placeholders", () => {
+  it("watches a Processing upload until it is Ready", async () => {
+    // FR-WKT-001, FR-WKT-008
+    serveSignedInSession();
+    const processing = buildWorkout({
+      processing_status: "processing",
+      source: "fit_upload",
+      activity_type: null,
+      title: "",
+    });
+    const ready = {
+      ...processing,
+      processing_status: "ready" as const,
+      activity_type: "run" as const,
+      title: "Saturday Run",
+    };
+    let isReady = false;
+    let detailReads = 0;
+    server.use(
+      http.get("/api/workouts/mine/", () =>
+        HttpResponse.json({
+          next: null,
+          results: [isReady ? ready : processing],
+        }),
+      ),
+      http.get(`/api/workouts/${String(processing.id)}/`, () => {
+        detailReads += 1;
+        // Ready from the second look on.
+        if (detailReads >= 2) isReady = true;
+        return HttpResponse.json(isReady ? ready : processing);
+      }),
+    );
+    renderRoutes(routes, "/workouts");
+
+    expect(
+      await screen.findByRole("heading", { name: "Processing your .FIT file" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole(
+        "article",
+        { name: "Saturday Run" },
+        { timeout: 6000 },
+      ),
+    ).toBeInTheDocument();
+  }, 10000);
+
+  it("shows a Failed upload's reason, its duplicate and Delete", async () => {
+    // FR-WKT-005, FR-WKT-009
+    serveSignedInSession();
+    const failed = buildWorkout({
+      processing_status: "failed",
+      source: "fit_upload",
+      activity_type: null,
+      title: "",
+      failure_reason: "You have already uploaded this Workout.",
+      duplicate_of: 42,
+    });
+    let deleted = false;
+    server.use(
+      http.get("/api/workouts/mine/", () =>
+        HttpResponse.json({ next: null, results: deleted ? [] : [failed] }),
+      ),
+      http.delete(`/api/workouts/${String(failed.id)}/`, () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderRoutes(routes, "/workouts");
+
+    const card = await screen.findByRole("article", { name: "Upload failed" });
+    expect(
+      within(card).getByText("You have already uploaded this Workout."),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByRole("link", { name: "View the existing Workout" }),
+    ).toHaveAttribute("href", "/workouts/42");
+    await user.click(within(card).getByRole("button", { name: "Delete" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Delete Workout" }),
+    );
+
+    expect(
+      await screen.findByText("You have no Workouts yet."),
+    ).toBeInTheDocument();
+  });
+});

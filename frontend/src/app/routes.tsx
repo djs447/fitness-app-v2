@@ -9,6 +9,7 @@ import { FindPeoplePage } from "@/features/social/pages/find-people-page";
 import { EditWorkoutPage } from "@/features/workouts/pages/edit-workout-page";
 import { MyWorkoutsPage } from "@/features/workouts/pages/my-workouts-page";
 import { NewWorkoutPage } from "@/features/workouts/pages/new-workout-page";
+import { UploadWorkoutPage } from "@/features/workouts/pages/upload-workout-page";
 import { WorkoutPage } from "@/features/workouts/pages/workout-page";
 
 import { AppLayout } from "./layouts/app-layout";
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
               { path: "/", element: <FeedPage /> },
               { path: "/workouts", element: <MyWorkoutsPage /> },
               { path: "/workouts/new", element: <NewWorkoutPage /> },
+              { path: "/workouts/upload", element: <UploadWorkoutPage /> },
               { path: "/workouts/:workoutId", element: <WorkoutPage /> },
               {
                 path: "/workouts/:workoutId/edit",

@@ -18,6 +18,7 @@ import type { ManualEntryRequest } from "../hooks/use-save-workout";
 import type { Workout } from "../hooks/use-workout";
 import type { FieldErrors } from "../validation/manual-entry";
 import { ActivityTypeIcon } from "./activity-type-badge";
+import { type Visibility, VisibilityField } from "./visibility-field";
 
 /**
  * The Manual Entry form, for a new Workout or an edit (FR-WKT-010,
@@ -246,40 +247,11 @@ export function ManualEntryForm({
       </Section>
 
       <Section>
-        <span id={`${id}-visibility`} className="text-sm font-medium">
-          Visibility
-        </span>
-        <RadioGroup
-          aria-labelledby={`${id}-visibility`}
+        <VisibilityField
+          id={id}
           value={form.form.visibility}
-          onValueChange={(value) => {
-            const option = VISIBILITY_OPTIONS.find((o) => o.value === value);
-            if (option) form.setVisibility(option.value);
-          }}
-          className="flex flex-col gap-3"
-        >
-          {VISIBILITY_OPTIONS.map((option) => (
-            <div key={option.value} className="flex items-start gap-3">
-              <RadioGroupItem
-                id={`${id}-visibility-${option.value}`}
-                value={option.value}
-                aria-describedby={`${id}-visibility-${option.value}-hint`}
-                className="mt-0.5"
-              />
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${id}-visibility-${option.value}`}>
-                  {option.label}
-                </Label>
-                <span
-                  id={`${id}-visibility-${option.value}-hint`}
-                  className="text-sm text-muted-foreground"
-                >
-                  {option.hint}
-                </span>
-              </div>
-            </div>
-          ))}
-        </RadioGroup>
+          onChange={form.setVisibility}
+        />
         <CheckboxField
           id={`${id}-comments`}
           label="Allow comments"
@@ -418,26 +390,7 @@ const DURATION_PARTS = [
 
 const LENGTH_UNITS: readonly LengthUnit[] = ["m", "km", "yd", "mi"];
 
-const VISIBILITY_OPTIONS: readonly {
-  value: Visibility;
-  label: string;
-  hint: string;
-}[] = [
-  {
-    value: "everyone",
-    label: "Everyone",
-    hint: "Any signed-in User can see it.",
-  },
-  {
-    value: "followers",
-    label: "Followers",
-    hint: "Only you and your Followers can see it.",
-  },
-  { value: "only_me", label: "Only Me", hint: "Only you can see it." },
-];
-
 type Metric = components["schemas"]["Metric"];
-type Visibility = components["schemas"]["VisibilityEnum"];
 
 interface ManualEntryFormProps {
   activityTypes: ActivityTypes;
