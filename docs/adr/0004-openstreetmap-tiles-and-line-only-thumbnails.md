@@ -10,7 +10,7 @@ The OSM Foundation's tile usage policy allows interactive maps that request only
 ## What the policy requires of the map
 - **Attribution:** visible on the map at all times, not collapsible.
 - **Referer:** an accurate one. `index.html` sets `strict-origin-when-cross-origin`, so OSM sees the site's origin but never a Workout's URL.
-- **No prefetching:** `prefetchZoomDelta` is 0.
+- **No prefetching:** MapLibre 6 requests only the tiles in view and has no prefetching. If a later version adds prefetching, it must be turned off.
 - **Caching:** browsers follow OSM's cache headers. We put no caching proxy in front of the tiles.
 
 ## Cost

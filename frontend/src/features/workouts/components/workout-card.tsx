@@ -69,6 +69,16 @@ export function WorkoutCard({
         activityType={activityType}
         units={units}
       />
+      {workout.has_route && (
+        <img
+          src={`/api/workouts/${String(workout.id)}/route/thumbnail/`}
+          alt={`Route of ${workout.title}`}
+          width={320}
+          height={160}
+          loading="lazy"
+          className="h-auto w-full rounded-md border"
+        />
+      )}
       {workout.description && (
         <p className="line-clamp-3 text-sm whitespace-pre-line text-muted-foreground">
           {workout.description}
