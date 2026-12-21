@@ -4,7 +4,11 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { routes } from "@/app/routes";
-import { buildWorkout, serveSignedInSession } from "@/test/fixtures";
+import {
+  buildUserSummary,
+  buildWorkout,
+  serveSignedInSession,
+} from "@/test/fixtures";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
 
@@ -133,5 +137,108 @@ describe("Editing a Manual Entry", () => {
       start_local: "2026-07-04T07:30",
       distance: 5000,
     });
+  });
+});
+
+describe("Following a Workout's owner", () => {
+  function serveOthersWorkout(followState: "not_following" | "following") {
+    const owner = buildUserSummary({
+      username: "kim",
+      display_name: "Kim Lee",
+      follow_state: followState,
+    });
+    const workout = buildWorkout({
+      title: "Kim's run",
+      owner: {
+        id: owner.id,
+        username: owner.username,
+        display_name: "Kim Lee",
+      },
+    });
+    serveWorkout(workout);
+    server.use(
+      http.get(`/api/social/users/${String(owner.id)}/`, () =>
+        HttpResponse.json(owner),
+      ),
+    );
+    return { owner, workout };
+  }
+
+  it("follows the owner from their Workout", async () => {
+    // FR-SOC-001, FR-SOC-010
+    serveSignedInSession();
+    const { owner, workout } = serveOthersWorkout("not_following");
+    server.use(
+      http.post(`/api/social/users/${String(owner.id)}/follow/`, () =>
+        HttpResponse.json({ ...owner, follow_state: "following" }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderRoutes(routes, `/workouts/${String(workout.id)}`);
+
+    await user.click(await screen.findByRole("button", { name: "Follow" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Following" }),
+    ).toBeInTheDocument();
+  });
+
+  it("unfollows the owner", async () => {
+    // FR-SOC-004
+    serveSignedInSession();
+    const { owner, workout } = serveOthersWorkout("following");
+    server.use(
+      http.delete(`/api/social/users/${String(owner.id)}/follow/`, () =>
+        HttpResponse.json({ ...owner, follow_state: "not_following" }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderRoutes(routes, `/workouts/${String(workout.id)}`);
+
+    await user.click(await screen.findByRole("button", { name: "Following" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Follow" }),
+    ).toBeInTheDocument();
+  });
+
+  it("blocks the owner after confirming, and returns to the Feed", async () => {
+    // FR-SOC-011
+    serveSignedInSession();
+    const { owner, workout } = serveOthersWorkout("following");
+    let blocked = false;
+    server.use(
+      http.post(`/api/social/users/${String(owner.id)}/block/`, () => {
+        blocked = true;
+        return HttpResponse.json({ ...owner, follow_state: "blocked" });
+      }),
+    );
+    const user = userEvent.setup();
+    const { router } = renderRoutes(routes, `/workouts/${String(workout.id)}`);
+
+    await user.click(
+      await screen.findByRole("button", { name: "More actions for Kim Lee" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Block" }));
+    expect(blocked).toBe(false);
+    await user.click(
+      await screen.findByRole("button", { name: "Block Kim Lee" }),
+    );
+
+    expect(await screen.findByText("You blocked Kim Lee.")).toBeInTheDocument();
+    expect(blocked).toBe(true);
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("shows no Follow button on the viewer's own Workout", async () => {
+    serveSignedInSession();
+    const workout = buildWorkout({ title: "Mine" });
+    serveWorkout(workout);
+    renderRoutes(routes, `/workouts/${String(workout.id)}`);
+
+    await screen.findByRole("heading", { name: "Mine" });
+    expect(
+      screen.queryByRole("button", { name: "Follow" }),
+    ).not.toBeInTheDocument();
   });
 });

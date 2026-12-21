@@ -35,6 +35,9 @@ function signedInSession() {
     http.get("/api/workouts/feed/", () =>
       HttpResponse.json({ next: null, results: [] }),
     ),
+    http.get("/api/social/follow-requests/", () =>
+      HttpResponse.json({ count: 0, results: [] }),
+    ),
     http.post("/api/accounts/sign-out/", () => {
       signedIn = false;
       return new HttpResponse(null, { status: 204 });

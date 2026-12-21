@@ -1,6 +1,7 @@
 import { EnterWorkoutPrompt } from "@/features/workouts/components/enter-workout-prompt";
 import { WorkoutCardList } from "@/features/workouts/components/workout-card-list";
 import { FeedColumns } from "@/shared/components/feed-columns";
+import { PageNotice } from "@/shared/components/page-notice";
 
 /**
  * The Feed, where a signed-in User lands: their own Workouts and those of the
@@ -10,6 +11,7 @@ import { FeedColumns } from "@/shared/components/feed-columns";
 export function FeedPage() {
   return (
     <FeedColumns title="Feed">
+      <PageNotice />
       <WorkoutCardList
         list="feed"
         emptyState={

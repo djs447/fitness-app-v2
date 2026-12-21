@@ -2,9 +2,11 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
+import { OwnerFollowControls } from "@/features/social/components/owner-follow-controls";
 import { PageNotice } from "@/shared/components/page-notice";
 import { PageShell } from "@/shared/components/page-shell";
 import { UserAvatar } from "@/shared/components/user-avatar";
+import { nameOf } from "@/shared/lib/names";
 import { formatWorkoutStart } from "@/shared/lib/time";
 import { formatMetric, type UnitSystem } from "@/shared/lib/units";
 
@@ -20,7 +22,8 @@ import { metricValueOf, type Workout, useWorkout } from "../hooks/use-workout";
 
 /**
  * The Workout page: its summary (FR-MET-003). Its owner can edit a Manual
- * Entry and delete any Workout. Charts and the map come with FIT Uploads.
+ * Entry and delete any Workout; anyone else can Follow or Block the owner.
+ * Charts and the map come with FIT Uploads.
  */
 export function WorkoutPage() {
   const navigate = useNavigate();
@@ -49,8 +52,7 @@ export function WorkoutPage() {
     );
 
   const isOwner = workout.data.owner.id === currentUser.id;
-  const ownerName =
-    workout.data.owner.display_name || workout.data.owner.username;
+  const ownerName = nameOf(workout.data.owner);
 
   return (
     <PageShell title={workout.data.title}>
@@ -72,6 +74,17 @@ export function WorkoutPage() {
             {workout.data.equipment && <span>{workout.data.equipment}</span>}
           </span>
         </div>
+        {!isOwner && (
+          <OwnerFollowControls
+            ownerId={workout.data.owner.id}
+            onBlocked={() => {
+              // The Block hides this Workout, so leave for the Feed.
+              void navigate("/", {
+                state: { notice: `You blocked ${ownerName}.` },
+              });
+            }}
+          />
+        )}
       </div>
       <ActivityTypeBadge activityType={activityType} />
       <WorkoutStats
