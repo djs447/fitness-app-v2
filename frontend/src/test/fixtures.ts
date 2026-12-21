@@ -39,6 +39,7 @@ const AVERAGE_HEART_RATE: Metric = {
 export const activityTypes: ActivityType[] = [
   {
     key: "run",
+    cadence_unit: "spm",
     name: "Run",
     takes_label: false,
     color: "#16a34a",
@@ -50,6 +51,7 @@ export const activityTypes: ActivityType[] = [
   },
   {
     key: "swim",
+    cadence_unit: "strokes/min",
     name: "Swim",
     takes_label: false,
     color: "#2563eb",
@@ -61,6 +63,7 @@ export const activityTypes: ActivityType[] = [
   },
   {
     key: "ride",
+    cadence_unit: "rpm",
     name: "Ride",
     takes_label: false,
     color: "#dc2626",
@@ -72,6 +75,7 @@ export const activityTypes: ActivityType[] = [
   },
   {
     key: "other",
+    cadence_unit: "rpm",
     name: "Other",
     takes_label: true,
     color: "#6b7280",
@@ -113,6 +117,11 @@ export function buildWorkout(overrides: Partial<Workout> = {}): Workout {
     equipment: "",
     source: "manual_entry",
     processing_status: "ready",
+    max_heart_rate: null,
+    average_cadence: null,
+    max_speed: null,
+    failure_reason: "",
+    duplicate_of: null,
     like_count: 0,
     comment_count: 0,
     viewer_has_liked: false,

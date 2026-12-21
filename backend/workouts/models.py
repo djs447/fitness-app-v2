@@ -11,7 +11,9 @@ from social.constants import Visibility
 from workouts.activity_types import activity_type_choices
 from workouts.constants import (
     DESCRIPTION_MAX_LENGTH,
+    DEVICE_ID_MAX_LENGTH,
     EQUIPMENT_MAX_LENGTH,
+    FAILURE_REASON_MAX_LENGTH,
     LOCATION_MAX_LENGTH,
     OTHER_LABEL_MAX_LENGTH,
     TITLE_MAX_LENGTH,
@@ -19,6 +21,7 @@ from workouts.constants import (
     WorkoutSource,
 )
 from workouts.managers.workouts import WorkoutManager, WorkoutQuerySet
+from workouts.utils.storage import fit_file_path, fit_file_storage
 
 
 class Workout(models.Model):
@@ -48,6 +51,13 @@ class Workout(models.Model):
     average_heart_rate = models.PositiveSmallIntegerField(
         "average heart rate (bpm)", null=True, blank=True
     )
+    # Read only from .FIT files (FR-MET-003).
+    max_heart_rate = models.PositiveSmallIntegerField(
+        "maximum heart rate (bpm)", null=True, blank=True
+    )
+    # In the Activity Type's cadence unit, e.g. steps per minute for a Run.
+    average_cadence = models.FloatField("average cadence (per min)", null=True, blank=True)
+    max_speed = models.FloatField("best speed (m/s)", null=True, blank=True)
     indoor = models.BooleanField(default=False)
     visibility = models.CharField(max_length=16, choices=Visibility.choices)
     allow_comments = models.BooleanField("allow comments", default=True)
@@ -61,6 +71,20 @@ class Workout(models.Model):
         max_length=16,
         choices=ProcessingStatus.choices,
         default=ProcessingStatus.READY,
+    )
+    # The original file of a FIT Upload, in private storage (FR-WKT-007, ADR-0003).
+    fit_file = models.FileField(
+        ".FIT file", storage=fit_file_storage, upload_to=fit_file_path, blank=True
+    )
+    # Manufacturer, product and serial number; with start_time, finds duplicates (FR-WKT-005).
+    device_id = models.CharField("device", max_length=DEVICE_ID_MAX_LENGTH, blank=True)
+    # Why a FIT Upload is Failed, shown to its owner (FR-WKT-009).
+    failure_reason = models.CharField(
+        "failure reason", max_length=FAILURE_REASON_MAX_LENGTH, blank=True
+    )
+    # The Workout a Failed duplicate repeats (FR-WKT-005).
+    duplicate_of = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

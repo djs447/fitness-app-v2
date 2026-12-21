@@ -10,6 +10,7 @@ from pathlib import Path
 
 import django_stubs_ext
 import environ
+from celery.schedules import crontab
 
 # Lets Django's generic classes take type arguments at runtime, e.g. UserAdmin[User].
 django_stubs_ext.monkeypatch()
@@ -189,7 +190,13 @@ CELERY_BROKER_URL: str = env("CELERY_BROKER_URL")
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
-CELERY_BEAT_SCHEDULE: dict[str, dict[str, object]] = {}
+CELERY_BEAT_SCHEDULE: dict[str, dict[str, object]] = {
+    # FR-WKT-009: Failed Workouts and their files are kept for 30 days.
+    "delete-old-failed-workouts": {
+        "task": "workouts.tasks.delete_old_failed_workouts",
+        "schedule": crontab(hour=3, minute=0),
+    },
+}
 
 # ---- Internationalisation -----------------------------------------------------
 

@@ -8,8 +8,11 @@ import { formatWorkoutStart } from "@/shared/lib/time";
 import type { UnitSystem } from "@/shared/lib/units";
 
 import type { ActivityTypes } from "../hooks/use-activity-types";
+import { useDeleteWorkout } from "../hooks/use-delete-workout";
+import { useProcessingWatch } from "../hooks/use-processing-watch";
 import type { Workout } from "../hooks/use-workout";
 import { ActivityTypeBadge } from "./activity-type-badge";
+import { DeleteWorkoutButton } from "./delete-workout-button";
 import { WorkoutStats } from "./workout-stats";
 
 /**
@@ -77,21 +80,64 @@ export function WorkoutCard({
 }
 
 function PlaceholderCard({ workout }: { workout: Workout }) {
+  if (workout.processing_status === "failed")
+    return <FailedCard workout={workout} />;
+  return <ProcessingCard workoutId={workout.id} />;
+}
+
+/** An upload still being read; watched until it is Ready or Failed (FR-WKT-001). */
+function ProcessingCard({ workoutId }: { workoutId: number }) {
   const titleId = useId();
-  const isFailed = workout.processing_status === "failed";
+  useProcessingWatch(workoutId);
+
   return (
     <article
       aria-labelledby={titleId}
+      aria-busy="true"
       className="flex flex-col gap-1 rounded-xl border border-dashed p-4"
     >
       <h2 id={titleId} className="font-semibold">
-        {isFailed ? "Upload failed" : "Processing your .FIT file"}
+        Processing your .FIT file
       </h2>
       <p className="text-sm text-muted-foreground">
-        {isFailed
-          ? "This file could not become a Workout."
-          : "Your Workout will appear here once the file has been read."}
+        Your Workout will appear here once the file has been read.
       </p>
+    </article>
+  );
+}
+
+/** An upload that could not become a Workout: why, and Delete (FR-WKT-009). */
+function FailedCard({ workout }: { workout: Workout }) {
+  const titleId = useId();
+  const remove = useDeleteWorkout(workout.id);
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      className="flex flex-col gap-2 rounded-xl border border-dashed border-destructive/50 p-4"
+    >
+      <h2 id={titleId} className="font-semibold">
+        Upload failed
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        {workout.failure_reason || "This file could not become a Workout."}
+      </p>
+      {workout.duplicate_of !== null && (
+        <Link
+          to={`/workouts/${String(workout.duplicate_of)}`}
+          className="text-sm font-medium hover:underline"
+        >
+          View the existing Workout
+        </Link>
+      )}
+      <div>
+        <DeleteWorkoutButton
+          isDeleting={remove.isPending}
+          onConfirm={() => {
+            remove.mutate();
+          }}
+        />
+      </div>
     </article>
   );
 }

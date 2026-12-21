@@ -142,7 +142,7 @@ describe("Account menu", () => {
 });
 
 describe("Add Workout menu", () => {
-  it("offers Manual Entry from a + button headed Add Workout", async () => {
+  it("offers FIT Upload and Manual Entry from a + button headed Add Workout", async () => {
     // FR-FEED-001
     signedInSession();
     const user = userEvent.setup();
@@ -157,10 +157,9 @@ describe("Add Workout menu", () => {
     expect(
       within(menu).getByRole("menuitem", { name: "Enter manually" }),
     ).toBeInTheDocument();
-    // FIT Upload arrives in a later change; until then it is not offered.
     expect(
-      within(menu).queryByRole("menuitem", { name: /upload/i }),
-    ).not.toBeInTheDocument();
+      within(menu).getByRole("menuitem", { name: "Upload .FIT file" }),
+    ).toHaveAttribute("href", "/workouts/upload");
   });
 
   it("opens the Manual Entry form", async () => {

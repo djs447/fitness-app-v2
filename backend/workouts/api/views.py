@@ -1,7 +1,10 @@
 from typing import cast
 
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,11 +16,14 @@ from social.managers.access import InteractionAccess, WorkoutAccess
 from workouts.activity_types import ACTIVITY_TYPES, ActivityType
 from workouts.api.pagination import StartTimeKeysetPagination
 from workouts.api.permissions import IsOwnerOrReadOnly
+from workouts.constants import WorkoutSource
 from workouts.managers.feed import FeedManager
 from workouts.managers.workouts import WorkoutQuerySet
 from workouts.models import Workout
 from workouts.serializers import (
     ActivityTypeSerializer,
+    FitUploadEditSerializer,
+    FitUploadSerializer,
     ManualEntrySerializer,
     WorkoutSerializer,
 )
@@ -60,13 +66,25 @@ class WorkoutDetailView(generics.RetrieveUpdateDestroyAPIView[Workout]):
     # Every edit sends the whole form; PUT adds nothing over PATCH.
     http_method_names = ("get", "patch", "delete", "head", "options")
 
-    def get_serializer_class(self) -> type[WorkoutSerializer | ManualEntrySerializer]:
-        """Read with WorkoutSerializer; edit through the Manual Entry rules.
+    def get_serializer_class(
+        self,
+    ) -> type[WorkoutSerializer | ManualEntrySerializer | FitUploadEditSerializer]:
+        """Read with WorkoutSerializer; edit by the rules of how the Workout was made.
+
+        A Manual Entry takes every field; a FIT Upload only those that are not
+        recorded data (FR-WKT-023, FR-WKT-024).
 
         Returns:
-            The serializer for this request's method.
+            The serializer for this request's method and Workout.
         """
-        return WorkoutSerializer if self.request.method in SAFE_METHODS else ManualEntrySerializer
+        if self.request.method in SAFE_METHODS:
+            return WorkoutSerializer
+        # Schema generation has no Workout to look at; it documents Manual Entry.
+        if getattr(self, "swagger_fake_view", False):
+            return ManualEntrySerializer
+        if self.get_object().source == WorkoutSource.FIT_UPLOAD:
+            return FitUploadEditSerializer
+        return ManualEntrySerializer
 
     def get_queryset(self) -> WorkoutQuerySet:
         """Start from the Workouts the viewer may see, so others answer 404.
@@ -134,3 +152,43 @@ class FeedListView(generics.ListAPIView[Workout]):
         """
         viewer = cast(User, self.request.user)
         return InteractionAccess.with_counts(FeedManager.workouts_for(viewer), viewer)
+
+
+@extend_schema_view(
+    post=extend_schema(
+        request={"multipart/form-data": FitUploadSerializer}, responses={201: WorkoutSerializer}
+    )
+)
+class FitUploadView(generics.CreateAPIView[Workout]):
+    """Accepts one .FIT file and creates its Processing Workout (FR-WKT-001, FR-WKT-006)."""
+
+    serializer_class = FitUploadSerializer
+    parser_classes = (MultiPartParser,)
+
+
+class FitFileDownloadView(APIView):
+    """Serves a FIT Upload's original file to its owner, and to no one else (NFR-SEC-006)."""
+
+    @extend_schema(responses={(200, "application/octet-stream"): bytes})
+    def get(self, request: Request, pk: int) -> FileResponse:
+        """Stream the original file as a download.
+
+        The lookup starts from the viewer's own Workouts, so anyone else's
+        answers 404 whatever its Visibility (ADR-0003).
+
+        Args:
+            request: The signed-in User's request.
+            pk: The Workout's id.
+
+        Returns:
+            The file, as an attachment.
+        """
+        workout = get_object_or_404(
+            Workout.objects.filter(owner=cast(User, request.user)).exclude(fit_file=""), pk=pk
+        )
+        return FileResponse(
+            workout.fit_file.open("rb"),
+            as_attachment=True,
+            filename=f"workout-{workout.pk}.fit",
+            content_type="application/octet-stream",
+        )

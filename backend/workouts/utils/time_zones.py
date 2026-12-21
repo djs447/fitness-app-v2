@@ -4,6 +4,8 @@ from datetime import datetime
 from functools import cache
 from zoneinfo import ZoneInfo, available_timezones
 
+from timezonefinder import TimezoneFinder
+
 
 @cache
 def _known_time_zones() -> frozenset[str]:
@@ -49,3 +51,23 @@ def weekday_in(instant: datetime, time_zone: str) -> str:
         The English weekday name, such as "Saturday".
     """
     return instant.astimezone(ZoneInfo(time_zone)).strftime("%A")
+
+
+@cache
+def _zone_finder() -> TimezoneFinder:
+    # Loading the zone polygons takes a moment, so do it once per process.
+    return TimezoneFinder()
+
+
+def zone_at(latitude: float, longitude: float) -> str | None:
+    """Find the IANA time zone at a place on Earth, offline.
+
+    Args:
+        latitude: Degrees north.
+        longitude: Degrees east.
+
+    Returns:
+        The zone's name, or None at sea or if the database has no zone usable here.
+    """
+    name = _zone_finder().timezone_at(lat=latitude, lng=longitude)
+    return name if name and is_known_time_zone(name) else None

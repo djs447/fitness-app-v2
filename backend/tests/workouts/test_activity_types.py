@@ -61,7 +61,15 @@ def test_activity_types_endpoint_serves_the_definitions(signed_in_client: APICli
     assert by_key["swim"]["pace_distance"] == 100
     assert by_key["ride"]["speed_display"] == "speed"
     assert by_key["other"]["takes_label"] is True
-    assert [m["key"] for m in by_key["swim"]["metrics"]] == ["distance", "average_heart_rate"]
+    # A Swim takes no Elevation Gain; the last three are read only from .FIT files.
+    assert [m["key"] for m in by_key["swim"]["metrics"]] == [
+        "distance",
+        "average_heart_rate",
+        "max_heart_rate",
+        "average_cadence",
+        "max_speed",
+    ]
+    assert by_key["run"]["cadence_unit"] == "spm"
     elevation = next(m for m in by_key["run"]["metrics"] if m["key"] == "elevation_gain")
     assert elevation == {
         "key": "elevation_gain",

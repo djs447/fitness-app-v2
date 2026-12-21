@@ -1,12 +1,15 @@
 from datetime import datetime
 from typing import Any
 
+from django.core.files.uploadedfile import UploadedFile
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from accounts.models import User
+from social.constants import Visibility
 from workouts.activity_types import ActivityType, Metric, activity_type_choices
 from workouts.constants import LengthUnit, MetricKind, SpeedDisplay
+from workouts.managers.fit_upload import FitUploadManager
 from workouts.managers.manual_entry import ManualEntryManager
 from workouts.models import Workout
 from workouts.utils.time_zones import is_known_time_zone
@@ -43,6 +46,7 @@ class ActivityTypeSerializer(serializers.Serializer[ActivityType]):
     color = serializers.CharField()
     icon = serializers.CharField()
     metrics = MetricSerializer(many=True)
+    cadence_unit = serializers.CharField()
     speed_display = serializers.ChoiceField(choices=SpeedDisplay.choices)
     distance_units = DistanceUnitsSerializer()
     pace_distance = serializers.IntegerField()
@@ -143,6 +147,11 @@ class WorkoutSerializer(serializers.ModelSerializer[Workout]):
             "equipment",
             "source",
             "processing_status",
+            "max_heart_rate",
+            "average_cadence",
+            "max_speed",
+            "failure_reason",
+            "duplicate_of",
             "like_count",
             "comment_count",
             "viewer_has_liked",
@@ -254,3 +263,94 @@ class ManualEntrySerializer(serializers.ModelSerializer[Workout]):
             The saved Workout.
         """
         return ManualEntryManager.update(instance, validated_data)
+
+
+class FitUploadSerializer(serializers.Serializer[Workout]):
+    """A .FIT file to upload, with the uploader's choices (FR-WKT-001, FR-WKT-006).
+
+    Responses use WorkoutSerializer.
+    """
+
+    file = serializers.FileField(write_only=True)
+    # Left out, it becomes the owner's Default Visibility (FR-SOC-005).
+    visibility = serializers.ChoiceField(choices=Visibility.choices, required=False)
+    # The browser's zone, used when the file has no GPS to find the zone by.
+    time_zone = serializers.CharField(required=False, default="")
+
+    def validate_file(self, value: UploadedFile[bytes]) -> UploadedFile[bytes]:
+        """Refuse a file that is too large or not .FIT, saying why (FR-WKT-006).
+
+        Args:
+            value: The uploaded file.
+
+        Returns:
+            The file, unchanged.
+
+        Raises:
+            ValidationError: With the reason the file is refused.
+        """
+        rejection = FitUploadManager.rejection(value)
+        if rejection is not None:
+            raise serializers.ValidationError(rejection.label)
+        return value
+
+    def create(self, validated_data: dict[str, Any]) -> Workout:
+        """Store the file and create its Processing Workout.
+
+        Args:
+            validated_data: The checked fields.
+
+        Returns:
+            The new Workout.
+        """
+        return FitUploadManager.accept(
+            self.context["request"].user,
+            validated_data["file"],
+            visibility=validated_data.get("visibility"),
+            time_zone=validated_data["time_zone"],
+        )
+
+    def to_representation(self, instance: Workout) -> dict[str, Any]:
+        """Answer the upload with the Workout as it is read.
+
+        Args:
+            instance: The new Workout.
+
+        Returns:
+            Its fields, as WorkoutSerializer gives them.
+        """
+        return WorkoutSerializer(instance, context=self.context).data
+
+
+class FitUploadEditSerializer(serializers.ModelSerializer[Workout]):
+    """What the owner may change on a FIT Upload: never its recorded data (FR-WKT-024).
+
+    Responses use WorkoutSerializer.
+    """
+
+    class Meta:
+        model = Workout
+        fields = ("title", "description", "visibility", "allow_comments")
+
+    def update(self, instance: Workout, validated_data: dict[str, Any]) -> Workout:
+        """Save the changes; an emptied title falls back to the default.
+
+        Args:
+            instance: The FIT Upload being edited.
+            validated_data: The checked, changed fields.
+
+        Returns:
+            The saved Workout.
+        """
+        return FitUploadManager.update(instance, validated_data)
+
+    def to_representation(self, instance: Workout) -> dict[str, Any]:
+        """Answer an edit with the Workout as it is read.
+
+        Args:
+            instance: The saved Workout.
+
+        Returns:
+            Its fields, as WorkoutSerializer gives them.
+        """
+        return WorkoutSerializer(instance, context=self.context).data

@@ -24,8 +24,8 @@ import { useDeleteWorkout } from "../hooks/use-delete-workout";
 import { metricValueOf, type Workout, useWorkout } from "../hooks/use-workout";
 
 /**
- * The Workout page: its summary (FR-MET-003). Its owner can edit a Manual
- * Entry and delete any Workout; anyone else can Follow or Block the owner.
+ * The Workout page: its summary (FR-MET-003). Its owner can edit any Workout,
+ * download a FIT Upload's original file, and delete any Workout; anyone else can Follow or Block the owner.
  * Everyone who can see it can Like it and read and add Comments.
  * Charts and the map come with FIT Uploads.
  */
@@ -106,9 +106,15 @@ export function WorkoutPage() {
       )}
       {isOwner && (
         <div className="flex gap-3">
-          {workout.data.source === "manual_entry" && (
+          <Button variant="outline" asChild>
+            <Link to={`/workouts/${String(workoutId)}/edit`}>Edit</Link>
+          </Button>
+          {workout.data.source === "fit_upload" && (
             <Button variant="outline" asChild>
-              <Link to={`/workouts/${String(workoutId)}/edit`}>Edit</Link>
+              {/* An authenticated download the API allows only to the owner (NFR-SEC-006). */}
+              <a href={`/api/workouts/${String(workoutId)}/fit-file/`} download>
+                Download .FIT file
+              </a>
             </Button>
           )}
           <DeleteWorkoutButton
@@ -142,7 +148,13 @@ export function WorkoutPage() {
 
 /** The Activity Type's other recorded Metrics, e.g. Elevation Gain and heart rate. */
 function MetricList({ workout, activityType, units }: MetricListProps) {
-  const lengthUnit = activityType.distance_units[units];
+  const display = {
+    lengthUnit: activityType.distance_units[units],
+    units,
+    cadenceUnit: activityType.cadence_unit,
+    speedDisplay: activityType.speed_display,
+    paceDistance: activityType.pace_distance,
+  };
   const rows = activityType.metrics.flatMap((metric) => {
     // Distance is already among the quick Metrics above.
     if (metric.kind === "length") return [];
@@ -150,8 +162,12 @@ function MetricList({ workout, activityType, units }: MetricListProps) {
     if (value === null) return [];
     return [
       {
-        label: metric.name,
-        value: formatMetric(metric.kind, value, { lengthUnit, units }),
+        // A type that shows pace names its best speed as a pace.
+        label:
+          metric.kind === "speed" && activityType.speed_display === "pace"
+            ? "Best pace"
+            : metric.name,
+        value: formatMetric(metric.kind, value, display),
       },
     ];
   });
