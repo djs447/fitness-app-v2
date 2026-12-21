@@ -38,6 +38,9 @@ function signedInSession() {
     http.get("/api/social/follow-requests/", () =>
       HttpResponse.json({ count: 0, results: [] }),
     ),
+    http.get("/api/interactions/notifications/unread-count/", () =>
+      HttpResponse.json({ unread_count: 0 }),
+    ),
     http.post("/api/accounts/sign-out/", () => {
       signedIn = false;
       return new HttpResponse(null, { status: 204 });
