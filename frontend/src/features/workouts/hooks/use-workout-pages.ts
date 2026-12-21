@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
+import { cursorOf } from "@/shared/lib/cursor";
 
 import { workoutQueryKeys } from "./query-keys";
 
@@ -36,9 +37,4 @@ async function fetchPage(list: WorkoutList, cursor: string | undefined) {
       `Could not load ${name} (HTTP ${String(response.status)}).`,
     );
   return data;
-}
-
-function cursorOf(next: string | null | undefined) {
-  if (!next) return undefined;
-  return new URL(next, location.origin).searchParams.get("cursor") ?? undefined;
 }

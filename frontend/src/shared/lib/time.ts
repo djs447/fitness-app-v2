@@ -41,3 +41,14 @@ export function formatWorkoutStart(startTime: string, timeZone: string) {
     timeZone,
   }).format(new Date(startTime));
 }
+
+/**
+ * Shows when a Comment was written, e.g. "Jul 4, 2026, 9:00 AM". A Comment
+ * belongs to no Workout's zone, so it is shown in the viewer's own.
+ */
+export function formatCommentTime(createdAt: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(createdAt));
+}

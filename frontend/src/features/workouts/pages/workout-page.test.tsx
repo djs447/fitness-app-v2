@@ -1,10 +1,11 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { routes } from "@/app/routes";
 import {
+  buildComment,
   buildUserSummary,
   buildWorkout,
   serveSignedInSession,
@@ -12,8 +13,14 @@ import {
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
 
-function serveWorkout(workout: ReturnType<typeof buildWorkout>) {
+function serveWorkout(
+  workout: ReturnType<typeof buildWorkout>,
+  comments: ReturnType<typeof buildComment>[] = [],
+) {
   server.use(
+    http.get(`/api/interactions/workouts/${String(workout.id)}/comments/`, () =>
+      HttpResponse.json({ next: null, previous: null, results: comments }),
+    ),
     http.get(`/api/workouts/${String(workout.id)}/`, () =>
       HttpResponse.json(workout),
     ),
@@ -239,6 +246,82 @@ describe("Following a Workout's owner", () => {
     await screen.findByRole("heading", { name: "Mine" });
     expect(
       screen.queryByRole("button", { name: "Follow" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("Comments on the Workout page", () => {
+  it("lists every Comment oldest first, with its author", async () => {
+    // FR-INT-004
+    serveSignedInSession();
+    const workout = buildWorkout({ title: "Long run", comment_count: 2 });
+    serveWorkout(workout, [
+      buildComment({
+        body: "First!",
+        author: { id: 7, username: "kim", display_name: "Kim Lee" },
+      }),
+      buildComment({ body: "Second" }),
+    ]);
+    renderRoutes(routes, `/workouts/${String(workout.id)}`);
+
+    const section = await screen.findByRole("region", { name: "2 Comments" });
+    const items = await within(section).findAllByRole("listitem");
+    expect(
+      within(items[0] as HTMLElement).getByText("Kim Lee"),
+    ).toBeInTheDocument();
+    expect(
+      within(items[0] as HTMLElement).getByText("First!"),
+    ).toBeInTheDocument();
+    expect(
+      within(items[1] as HTMLElement).getByText("Second"),
+    ).toBeInTheDocument();
+  });
+
+  it("deletes a Comment after confirming", async () => {
+    // FR-INT-005
+    serveSignedInSession();
+    const workout = buildWorkout({ title: "Long run", comment_count: 1 });
+    const comment = buildComment({ body: "Oops", can_delete: true });
+    let comments = [comment];
+    serveWorkout(workout);
+    server.use(
+      http.get(
+        `/api/interactions/workouts/${String(workout.id)}/comments/`,
+        () =>
+          HttpResponse.json({ next: null, previous: null, results: comments }),
+      ),
+      http.delete(`/api/interactions/comments/${String(comment.id)}/`, () => {
+        comments = [];
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderRoutes(routes, `/workouts/${String(workout.id)}`);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Delete Comment" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Delete it" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Oops")).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("region", { name: "0 Comments" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers no Delete on a Comment the viewer may not delete", async () => {
+    serveSignedInSession();
+    const workout = buildWorkout({ title: "Long run", comment_count: 1 });
+    serveWorkout(workout, [
+      buildComment({ body: "Theirs", can_delete: false }),
+    ]);
+    renderRoutes(routes, `/workouts/${String(workout.id)}`);
+
+    await screen.findByText("Theirs");
+    expect(
+      screen.queryByRole("button", { name: "Delete Comment" }),
     ).not.toBeInTheDocument();
   });
 });

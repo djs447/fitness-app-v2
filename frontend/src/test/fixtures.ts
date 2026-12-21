@@ -136,6 +136,21 @@ export function buildUserSummary(
   };
 }
 
+let nextCommentId = 900;
+
+/** Builds a Comment by another User that the viewer may not delete, with any changes. */
+export function buildComment(overrides: Partial<Comment> = {}): Comment {
+  nextCommentId += 1;
+  return {
+    id: nextCommentId,
+    author: { id: 2, username: "other", display_name: "" },
+    body: "Great effort!",
+    created_at: "2026-07-04T15:00:00Z",
+    can_delete: false,
+    ...overrides,
+  };
+}
+
 /**
  * Serves a signed-in session, the CSRF cookie, the Activity Types, an empty
  * Feed and no pending Follow Requests.
@@ -162,6 +177,7 @@ export function serveSignedInSession(user: CurrentUser = currentUser) {
 }
 
 type ActivityType = components["schemas"]["ActivityType"];
+type Comment = components["schemas"]["Comment"];
 type CurrentUser = components["schemas"]["CurrentUser"];
 type Metric = components["schemas"]["Metric"];
 type UserSummary = components["schemas"]["UserSummary"];
