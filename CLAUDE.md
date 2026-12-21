@@ -7,7 +7,7 @@ A social fitness tracker. Users record Run, Swim, Ride and Other Workouts, from 
 - `CONTEXT.md` is the domain glossary. Use its terms exactly in models, API fields, tests and UI copy: a single session is a **Workout**, a sport is an **Activity Type**. When a new domain term settles, add it there. The glossary holds definitions only, with no implementation detail.
 - The System Requirements Document (SRD) holds every requirement, with IDs such as `FR-WKT-002` and `NFR-SEC-005`. Read the requirements for the area you are changing before you change its behaviour.
 - `docs/adr/` records decisions and the reasons for them. Read the relevant ADR before touching auth, storage or anything else one covers. Write a new ADR only for a decision that is hard to reverse, surprising without context, and the result of a real trade-off.
-- Open decisions OD-001 (map tiles), OD-002 (hosting and file storage) and OD-003 (FIT parsing library) belong to the project owner. Ask before choosing one, and record the choice as an ADR.
+- Open decisions OD-001 (map tiles), OD-002 (hosting and file storage) and OD-004 (reverse-geocoding) belong to the project owner. Ask before choosing one, and record the choice as an ADR. OD-003 is resolved: .FIT files are parsed with fitdecode (ADR-0002). ADR-0003 fixes how files are stored while OD-002 stays open.
 
 ## Stack and layout
 
@@ -26,6 +26,8 @@ Libraries the stack relies on beyond the framework:
 - `argon2-cffi`: Argon2 password hashing, listed first in `PASSWORD_HASHERS` (NFR-SEC-002).
 - `django-stubs-ext`: its `monkeypatch()` in settings lets Django's generic classes take type arguments at runtime, e.g. `UserAdmin[User]`. A runtime dependency, not dev-only.
 - `openapi-fetch`: the frontend's one HTTP client, `src/api/client.ts`, typed from `schema.d.ts`.
+- `fitdecode`: parses .FIT files (ADR-0002). Only `workouts/utils/fit_files.py` imports it.
+- `timezonefinder`: finds a FIT Upload's IANA time zone from its GPS start, offline.
 - `msw`: mocks the API in frontend tests. Add handlers per test with `server.use(...)`; unhandled requests fail the test.
 
 Version pins held back on purpose. Raise each only when the blocker is gone:
