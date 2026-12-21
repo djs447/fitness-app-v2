@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 
-from interactions.models import Comment, Like
+from interactions.models import Comment, Like, Notification
 
 
 @admin.register(Like)
@@ -23,3 +23,14 @@ class CommentAdmin(admin.ModelAdmin[Comment]):
     search_fields = ("author__username", "workout__title", "body")
     list_select_related = ("author", "workout")
     raw_id_fields = ("author", "workout")
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin[Notification]):
+    """Lets site operators see Notifications (C-005)."""
+
+    list_display = ("recipient", "actor", "kind", "created_at", "read_at")
+    list_filter = ("kind",)
+    search_fields = ("recipient__username", "actor__username")
+    list_select_related = ("recipient", "actor")
+    raw_id_fields = ("recipient", "actor", "workout", "like", "comment", "follow")

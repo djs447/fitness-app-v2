@@ -1,4 +1,5 @@
 from accounts.models import User
+from interactions.managers.notifications import NotificationManager
 from interactions.models import Like
 from workouts.models import Workout
 
@@ -18,11 +19,14 @@ class LikeManager:
             user: The User Liking it.
             workout: A Workout open to them.
         """
-        Like.objects.get_or_create(user=user, workout=workout)
+        like, created = Like.objects.get_or_create(user=user, workout=workout)
+        # Liking again changes nothing, so it tells the owner nothing new.
+        if created:
+            NotificationManager.like_made(like)
 
     @classmethod
     def unlike(cls, user: User, workout: Workout) -> None:
-        """Remove the User's Like from a Workout, if there is one.
+        """Remove the User's Like from a Workout, and its Notification with it.
 
         Args:
             user: The User who Liked it.

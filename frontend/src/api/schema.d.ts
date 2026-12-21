@@ -176,6 +176,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interactions/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in User's Notifications, newest first, 20 at a time (FR-INT-008). */
+        get: operations["interactions_notifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interactions/notifications/mark-read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Mark read every unread Notification up to the newest one shown.
+         *
+         *     Args:
+         *         request: Carries up_to, the newest Notification's id.
+         *
+         *     Returns:
+         *         An empty 204.
+         */
+        post: operations["interactions_notifications_mark_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interactions/notifications/unread-count/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Count the viewer's unread Notifications.
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *
+         *     Returns:
+         *         The unread count.
+         */
+        get: operations["interactions_notifications_unread_count_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/interactions/workouts/{id}/comments/": {
         parameters: {
             query?: never;
@@ -721,6 +788,10 @@ export interface components {
             allow_comments?: boolean;
             location?: string;
         };
+        /** @description The newest Notification the viewer was shown; it and older ones become read. */
+        MarkReadRequest: {
+            up_to: number;
+        };
         /** @description One Metric definition, as the SPA needs it to build forms and cards. */
         Metric: {
             key: string;
@@ -740,6 +811,38 @@ export interface components {
         NewCommentRequest: {
             body: string;
         };
+        /** @description One Notification: who did what, to which Workout if any, and when (FR-INT-008). */
+        Notification: {
+            readonly id: number;
+            readonly kind: components["schemas"]["NotificationKindEnum"];
+            readonly actor: components["schemas"]["UserName"];
+            readonly workout: components["schemas"]["NotificationWorkout"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * @description Say whether the recipient has already seen this Notification.
+             *
+             *     Args:
+             *         notification: The Notification.
+             *
+             *     Returns:
+             *         True once it has been marked read.
+             */
+            readonly is_read: boolean;
+        };
+        /**
+         * @description * `follow` - Follow
+         *     * `follow_request` - Follow Request
+         *     * `like` - Like
+         *     * `comment` - Comment
+         * @enum {string}
+         */
+        NotificationKindEnum: "follow" | "follow_request" | "like" | "comment";
+        /** @description The Workout a Notification concerns, as much as its link and text need. */
+        NotificationWorkout: {
+            readonly id: number;
+            readonly title: string;
+        };
         /** @enum {unknown} */
         NullEnum: null;
         PaginatedCommentList: {
@@ -754,6 +857,19 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Comment"][];
+        };
+        PaginatedNotificationList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["Notification"][];
         };
         PaginatedUserSummaryList: {
             /**
@@ -858,6 +974,10 @@ export interface components {
          * @enum {string}
          */
         UnitSystemEnum: "metric" | "imperial";
+        /** @description How many Notifications the viewer has not yet seen, for the bell. */
+        UnreadCount: {
+            unread_count: number;
+        };
         /** @description Who a User is, as a list of names shows them. */
         UserName: {
             readonly id: number;
@@ -1140,6 +1260,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    interactions_notifications_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotificationList"];
+                };
+            };
+        };
+    };
+    interactions_notifications_mark_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadRequest"];
+                "multipart/form-data": components["schemas"]["MarkReadRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    interactions_notifications_unread_count_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
             };
         };
     };

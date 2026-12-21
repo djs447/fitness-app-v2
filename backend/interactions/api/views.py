@@ -10,16 +10,24 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
-from interactions.api.pagination import CommentCursorPagination, LikerCursorPagination
+from interactions.api.pagination import (
+    CommentCursorPagination,
+    LikerCursorPagination,
+    NotificationCursorPagination,
+)
 from interactions.constants import CARD_COMMENT_COUNT
 from interactions.exceptions import CommentDeleteRefusedError, CommentsClosedError
 from interactions.managers.comments import CommentManager
 from interactions.managers.likes import LikeManager
-from interactions.models import Comment, Like
+from interactions.managers.notifications import NotificationManager
+from interactions.models import Comment, Like, Notification
 from interactions.serializers import (
     CommentSerializer,
     LikeStateSerializer,
+    MarkReadSerializer,
     NewCommentSerializer,
+    NotificationSerializer,
+    UnreadCountSerializer,
 )
 from social.managers.access import InteractionAccess, WorkoutAccess
 from social.managers.users import UserDirectory
@@ -188,6 +196,57 @@ class CommentDetailView(APIView):
             CommentManager.delete(viewer, comment)
         except CommentDeleteRefusedError as error:
             raise PermissionDenied(str(error)) from error
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class NotificationListView(generics.ListAPIView[Notification]):
+    """The signed-in User's Notifications, newest first, 20 at a time (FR-INT-008)."""
+
+    serializer_class = NotificationSerializer
+    pagination_class = NotificationCursorPagination
+
+    def get_queryset(self) -> QuerySet[Notification]:
+        """Start from the Notifications the viewer may see.
+
+        Returns:
+            Their Notifications, leaving out any from Users across a Block.
+        """
+        return NotificationManager.for_recipient(cast(User, self.request.user))
+
+
+class UnreadNotificationCountView(APIView):
+    """How many Notifications the signed-in User has not seen, for the bell (FR-INT-008)."""
+
+    @extend_schema(responses=UnreadCountSerializer)
+    def get(self, request: Request) -> Response:
+        """Count the viewer's unread Notifications.
+
+        Args:
+            request: The signed-in User's request.
+
+        Returns:
+            The unread count.
+        """
+        count = NotificationManager.unread_count(cast(User, request.user))
+        return Response(UnreadCountSerializer({"unread_count": count}).data)
+
+
+class MarkNotificationsReadView(APIView):
+    """Marks read the Notifications the viewer was shown on opening the list (FR-INT-008)."""
+
+    @extend_schema(request=MarkReadSerializer, responses={204: None})
+    def post(self, request: Request) -> Response:
+        """Mark read every unread Notification up to the newest one shown.
+
+        Args:
+            request: Carries up_to, the newest Notification's id.
+
+        Returns:
+            An empty 204.
+        """
+        incoming = MarkReadSerializer(data=request.data)
+        incoming.is_valid(raise_exception=True)
+        NotificationManager.mark_read(cast(User, request.user), incoming.validated_data["up_to"])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

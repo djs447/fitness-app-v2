@@ -6,6 +6,9 @@ from interactions.api.views import (
     LatestCommentListView,
     LikerListView,
     LikeView,
+    MarkNotificationsReadView,
+    NotificationListView,
+    UnreadNotificationCountView,
 )
 
 app_name = "interactions"
@@ -20,4 +23,15 @@ urlpatterns: list[URLPattern] = [
         name="latest-comments",
     ),
     path("comments/<int:pk>/", CommentDetailView.as_view(), name="comment"),
+    path("notifications/", NotificationListView.as_view(), name="notifications"),
+    path(
+        "notifications/unread-count/",
+        UnreadNotificationCountView.as_view(),
+        name="notifications-unread-count",
+    ),
+    path(
+        "notifications/mark-read/",
+        MarkNotificationsReadView.as_view(),
+        name="notifications-mark-read",
+    ),
 ]

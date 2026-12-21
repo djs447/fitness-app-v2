@@ -1,6 +1,10 @@
 from rest_framework.pagination import CursorPagination
 
-from interactions.constants import COMMENT_PAGE_SIZE, LIKER_PAGE_SIZE
+from interactions.constants import (
+    COMMENT_PAGE_SIZE,
+    LIKER_PAGE_SIZE,
+    NOTIFICATION_PAGE_SIZE,
+)
 
 
 class CommentCursorPagination(CursorPagination):
@@ -21,3 +25,10 @@ class LikerCursorPagination(CursorPagination):
 
     page_size = LIKER_PAGE_SIZE
     ordering = ("-liked_at", "-id")
+
+
+class NotificationCursorPagination(CursorPagination):
+    """Pages a User's Notifications, newest first."""
+
+    page_size = NOTIFICATION_PAGE_SIZE
+    ordering = ("-created_at", "-id")
