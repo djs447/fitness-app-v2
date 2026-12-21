@@ -117,7 +117,26 @@ export function buildWorkout(overrides: Partial<Workout> = {}): Workout {
   };
 }
 
-/** Serves a signed-in session, the CSRF cookie, the Activity Types and an empty Feed. */
+let nextUserId = 500;
+
+/** Builds another User as search results and Follow buttons see them, with any changes. */
+export function buildUserSummary(
+  overrides: Partial<UserSummary> = {},
+): UserSummary {
+  nextUserId += 1;
+  return {
+    id: nextUserId,
+    username: `athlete${String(nextUserId)}`,
+    display_name: "",
+    follow_state: "not_following",
+    ...overrides,
+  };
+}
+
+/**
+ * Serves a signed-in session, the CSRF cookie, the Activity Types, an empty
+ * Feed and no pending Follow Requests.
+ */
 export function serveSignedInSession(user: CurrentUser = currentUser) {
   server.use(
     http.get("/api/accounts/me/", () => HttpResponse.json(user)),
@@ -132,10 +151,15 @@ export function serveSignedInSession(user: CurrentUser = currentUser) {
     http.get("/api/workouts/feed/", () =>
       HttpResponse.json({ next: null, results: [] }),
     ),
+    // The header asks on every signed-in page; tests of the Followers menu serve their own.
+    http.get("/api/social/follow-requests/", () =>
+      HttpResponse.json({ count: 0, results: [] }),
+    ),
   );
 }
 
 type ActivityType = components["schemas"]["ActivityType"];
 type CurrentUser = components["schemas"]["CurrentUser"];
 type Metric = components["schemas"]["Metric"];
+type UserSummary = components["schemas"]["UserSummary"];
 type Workout = components["schemas"]["Workout"];

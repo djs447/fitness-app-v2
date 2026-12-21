@@ -4,6 +4,8 @@ import { RequireSignedIn } from "@/features/auth/components/require-signed-in";
 import { RegisterPage } from "@/features/auth/pages/register-page";
 import { SignInPage } from "@/features/auth/pages/sign-in-page";
 import { FeedPage } from "@/features/feed/pages/feed-page";
+import { SettingsPage } from "@/features/settings/pages/settings-page";
+import { FindPeoplePage } from "@/features/social/pages/find-people-page";
 import { EditWorkoutPage } from "@/features/workouts/pages/edit-workout-page";
 import { MyWorkoutsPage } from "@/features/workouts/pages/my-workouts-page";
 import { NewWorkoutPage } from "@/features/workouts/pages/new-workout-page";
@@ -43,6 +45,8 @@ export const routes: RouteObject[] = [
                 path: "/workouts/:workoutId/edit",
                 element: <EditWorkoutPage />,
               },
+              { path: "/people", element: <FindPeoplePage /> },
+              { path: "/settings", element: <SettingsPage /> },
             ],
           },
         ],

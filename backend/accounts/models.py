@@ -38,6 +38,9 @@ class User(AbstractUser):
         default=Visibility.FOLLOWERS,
     )
 
+    # FR-SOC-003: while on, a new Follow waits as a Follow Request for this User to answer.
+    approve_followers = models.BooleanField("approve followers", default=False)
+
     objects: ClassVar[UserManager] = UserManager()
 
     class Meta(AbstractUser.Meta):

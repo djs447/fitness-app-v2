@@ -35,6 +35,9 @@ function signedInSession() {
     http.get("/api/workouts/feed/", () =>
       HttpResponse.json({ next: null, results: [] }),
     ),
+    http.get("/api/social/follow-requests/", () =>
+      HttpResponse.json({ count: 0, results: [] }),
+    ),
     http.post("/api/accounts/sign-out/", () => {
       signedIn = false;
       return new HttpResponse(null, { status: 204 });
@@ -99,6 +102,38 @@ describe("Site header", () => {
     expect(session.isSignedIn()).toBe(false);
     expect(
       screen.queryByRole("navigation", { name: "Main" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("Account menu", () => {
+  it("offers Settings above Sign out", async () => {
+    signedInSession();
+    const user = userEvent.setup();
+    const { router } = renderRoutes(routes, "/");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Account: runner" }),
+    );
+
+    const items = within(await screen.findByRole("menu")).getAllByRole(
+      "menuitem",
+    );
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Settings",
+      "Sign out",
+    ]);
+    await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+    expect(router.state.location.pathname).toBe("/settings");
+  });
+
+  it("keeps Settings out of the navigation tabs", async () => {
+    signedInSession();
+    renderRoutes(routes, "/");
+
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(
+      within(nav).queryByRole("link", { name: "Settings" }),
     ).not.toBeInTheDocument();
   });
 });

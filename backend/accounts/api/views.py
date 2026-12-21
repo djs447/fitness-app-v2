@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
-from rest_framework import status
+from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -12,7 +12,12 @@ from rest_framework.views import APIView
 
 from accounts.constants import SignInErrorCode
 from accounts.models import User
-from accounts.serializers import CurrentUserSerializer, SignInErrorSerializer, SignInSerializer
+from accounts.serializers import (
+    CurrentUserSerializer,
+    SettingsSerializer,
+    SignInErrorSerializer,
+    SignInSerializer,
+)
 from accounts.sign_in_limits import (
     clear_failed_sign_ins,
     client_ip,
@@ -38,6 +43,22 @@ class CurrentUserView(APIView):
         # so the request's User is never anonymous here.
         user = cast(User, request.user)
         return Response(CurrentUserSerializer(user).data)
+
+
+class SettingsView(generics.RetrieveUpdateAPIView[User]):
+    """Reads and changes the signed-in User's own Settings."""
+
+    serializer_class = SettingsSerializer
+    # Settings send only what changed.
+    http_method_names = ("get", "patch", "head", "options")
+
+    def get_object(self) -> User:
+        """Return the signed-in User, the only one whose Settings this serves.
+
+        Returns:
+            The request's User.
+        """
+        return cast(User, self.request.user)
 
 
 @method_decorator(ensure_csrf_cookie, name="get")
