@@ -51,6 +51,11 @@ class ActivityType:
         pace_distance: How many distance_units one pace is quoted per, e.g. 100 for
             "per 100 m".
         fit_sports: The .FIT file sport values that map to it (FR-WKT-003).
+        fit_fallback: Whether a .FIT file whose sport no type lists becomes this
+            type. Exactly one Activity Type sets it.
+        cadence_unit: The unit its cadence is shown in, e.g. "spm" or "rpm".
+        fit_cadence_scale: What a .FIT file's cadence is multiplied by to give
+            cadence_unit; a running file counts strides, so a Run doubles it.
     """
 
     key: str
@@ -64,6 +69,9 @@ class ActivityType:
     distance_units: Mapping[UnitSystem, LengthUnit]
     pace_distance: int
     fit_sports: tuple[str, ...]
+    fit_fallback: bool
+    cadence_unit: str
+    fit_cadence_scale: int
 
     def takes_metric(self, key: str) -> bool:
         """Say whether this Activity Type records the Metric with the given key.
@@ -100,8 +108,41 @@ AVERAGE_HEART_RATE = Metric(
     hidden_when_indoor=False,
 )
 
+# The Metrics below are only read from .FIT files, never typed in (FR-MET-003).
+MAX_HEART_RATE = Metric(
+    key="max_heart_rate",
+    label="Maximum heart rate",
+    kind=MetricKind.HEART_RATE,
+    manual_entry=False,
+    hidden_when_indoor=False,
+)
+AVERAGE_CADENCE = Metric(
+    key="average_cadence",
+    label="Average cadence",
+    kind=MetricKind.CADENCE,
+    manual_entry=False,
+    hidden_when_indoor=False,
+)
+MAX_SPEED = Metric(
+    key="max_speed",
+    label="Best speed",
+    kind=MetricKind.SPEED,
+    manual_entry=False,
+    hidden_when_indoor=False,
+)
+
 METRICS: Mapping[str, Metric] = MappingProxyType(
-    {metric.key: metric for metric in (DISTANCE, ELEVATION_GAIN, AVERAGE_HEART_RATE)}
+    {
+        metric.key: metric
+        for metric in (
+            DISTANCE,
+            ELEVATION_GAIN,
+            AVERAGE_HEART_RATE,
+            MAX_HEART_RATE,
+            AVERAGE_CADENCE,
+            MAX_SPEED,
+        )
+    }
 )
 
 _KILOMETRES_OR_MILES = MappingProxyType(
@@ -119,11 +160,21 @@ ACTIVITY_TYPES: Mapping[str, ActivityType] = MappingProxyType(
                 takes_label=False,
                 color="#16a34a",
                 icon="footprints",
-                metrics=(DISTANCE, ELEVATION_GAIN, AVERAGE_HEART_RATE),
+                metrics=(
+                    DISTANCE,
+                    ELEVATION_GAIN,
+                    AVERAGE_HEART_RATE,
+                    MAX_HEART_RATE,
+                    AVERAGE_CADENCE,
+                    MAX_SPEED,
+                ),
                 speed_display=SpeedDisplay.PACE,
                 distance_units=_KILOMETRES_OR_MILES,
                 pace_distance=1,
                 fit_sports=("running",),
+                fit_fallback=False,
+                cadence_unit="spm",
+                fit_cadence_scale=2,
             ),
             ActivityType(
                 key="swim",
@@ -132,13 +183,16 @@ ACTIVITY_TYPES: Mapping[str, ActivityType] = MappingProxyType(
                 takes_label=False,
                 color="#2563eb",
                 icon="waves",
-                metrics=(DISTANCE, AVERAGE_HEART_RATE),
+                metrics=(DISTANCE, AVERAGE_HEART_RATE, MAX_HEART_RATE, AVERAGE_CADENCE, MAX_SPEED),
                 speed_display=SpeedDisplay.PACE,
                 distance_units=MappingProxyType(
                     {UnitSystem.METRIC: LengthUnit.METRE, UnitSystem.IMPERIAL: LengthUnit.YARD}
                 ),
                 pace_distance=100,
                 fit_sports=("swimming",),
+                fit_fallback=False,
+                cadence_unit="strokes/min",
+                fit_cadence_scale=1,
             ),
             ActivityType(
                 key="ride",
@@ -147,11 +201,21 @@ ACTIVITY_TYPES: Mapping[str, ActivityType] = MappingProxyType(
                 takes_label=False,
                 color="#dc2626",
                 icon="bike",
-                metrics=(DISTANCE, ELEVATION_GAIN, AVERAGE_HEART_RATE),
+                metrics=(
+                    DISTANCE,
+                    ELEVATION_GAIN,
+                    AVERAGE_HEART_RATE,
+                    MAX_HEART_RATE,
+                    AVERAGE_CADENCE,
+                    MAX_SPEED,
+                ),
                 speed_display=SpeedDisplay.SPEED,
                 distance_units=_KILOMETRES_OR_MILES,
                 pace_distance=1,
                 fit_sports=("cycling",),
+                fit_fallback=False,
+                cadence_unit="rpm",
+                fit_cadence_scale=1,
             ),
             ActivityType(
                 key="other",
@@ -160,12 +224,22 @@ ACTIVITY_TYPES: Mapping[str, ActivityType] = MappingProxyType(
                 takes_label=True,
                 color="#6b7280",
                 icon="activity",
-                metrics=(DISTANCE, ELEVATION_GAIN, AVERAGE_HEART_RATE),
+                metrics=(
+                    DISTANCE,
+                    ELEVATION_GAIN,
+                    AVERAGE_HEART_RATE,
+                    MAX_HEART_RATE,
+                    AVERAGE_CADENCE,
+                    MAX_SPEED,
+                ),
                 speed_display=SpeedDisplay.SPEED,
                 distance_units=_KILOMETRES_OR_MILES,
                 pace_distance=1,
-                # Any other single sport; FIT parsing falls back to this type (FR-WKT-003).
                 fit_sports=(),
+                # Any other single sport becomes Other, labelled with the sport (FR-WKT-003).
+                fit_fallback=True,
+                cadence_unit="rpm",
+                fit_cadence_scale=1,
             ),
         )
     }
@@ -194,3 +268,20 @@ def activity_type_choices() -> list[tuple[str, str]]:
         (key, label) pairs, in menu order.
     """
     return [(activity_type.key, activity_type.label) for activity_type in ACTIVITY_TYPES.values()]
+
+
+def activity_type_for_fit_sport(sport: str) -> ActivityType:
+    """Pick the Activity Type a .FIT file's sport maps to (FR-WKT-003).
+
+    Args:
+        sport: The file's sport, such as "running" or "hiking".
+
+    Returns:
+        The type listing that sport, or the fallback type for any other sport.
+    """
+    for activity_type in ACTIVITY_TYPES.values():
+        if sport in activity_type.fit_sports:
+            return activity_type
+    return next(
+        activity_type for activity_type in ACTIVITY_TYPES.values() if activity_type.fit_fallback
+    )

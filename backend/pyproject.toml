@@ -82,6 +82,11 @@ module = ["environ.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+# fitdecode ships without type information; only workouts/utils/fit_files.py uses it (ADR-0002).
+module = ["fitdecode", "fitdecode.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 # factory_boy is only partly typed and re-exports its public API implicitly.
 module = ["factory", "factory.*"]
 implicit_reexport = true

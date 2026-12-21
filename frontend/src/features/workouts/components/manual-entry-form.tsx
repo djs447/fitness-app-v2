@@ -320,6 +320,9 @@ function MetricInput({
     length: null,
     elevation: elevationUnit,
     heart_rate: "bpm",
+    // Read only from .FIT files, so never typed in here.
+    cadence: null,
+    speed: null,
   }[metric.kind];
   return (
     <>

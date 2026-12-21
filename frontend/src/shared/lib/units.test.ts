@@ -5,6 +5,7 @@ import {
   formatDistance,
   formatDuration,
   formatElevation,
+  formatMetric,
   formatPace,
   formatSpeed,
   fromMetres,
@@ -70,5 +71,33 @@ describe("Pace and speed display", () => {
   it("quotes speed per hour", () => {
     expect(formatSpeed(3600, 30000, "km")).toBe("30.0 km/h");
     expect(formatSpeed(3600, 16093.44, "mi")).toBe("10.0 mph");
+  });
+});
+
+describe("formatMetric", () => {
+  const run = {
+    lengthUnit: "km",
+    units: "metric",
+    cadenceUnit: "spm",
+    speedDisplay: "pace",
+    paceDistance: 1,
+  } as const;
+
+  it("shows cadence in the Activity Type's unit", () => {
+    expect(formatMetric("cadence", 168.4, run)).toBe("168 spm");
+  });
+
+  it("shows best speed as pace when the Activity Type shows pace", () => {
+    // 4 m/s is 250 s per km.
+    expect(formatMetric("speed", 4, run)).toBe("4:10 /km");
+  });
+
+  it("shows best speed per hour when the Activity Type shows speed", () => {
+    expect(
+      formatMetric("speed", 10, {
+        ...run,
+        speedDisplay: "speed",
+      }),
+    ).toBe("36.0 km/h");
   });
 });

@@ -46,6 +46,9 @@ const METRIC_FIELDS = [
   "distance",
   "elevation_gain",
   "average_heart_rate",
+  "max_heart_rate",
+  "average_cadence",
+  "max_speed",
 ] as const;
 
 export type MetricField = (typeof METRIC_FIELDS)[number];

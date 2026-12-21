@@ -20,12 +20,7 @@ import {
 } from "../validation/manual-entry";
 import type { ActivityType, ActivityTypes } from "./use-activity-types";
 import type { ManualEntryRequest } from "./use-save-workout";
-import {
-  isMetricField,
-  metricValueOf,
-  type MetricField,
-  type Workout,
-} from "./use-workout";
+import { isMetricField, metricValueOf, type Workout } from "./use-workout";
 
 /**
  * The Manual Entry form's state (FR-WKT-010, FR-WKT-023). Which Metric fields
@@ -194,14 +189,12 @@ function buildRequest(
 ): ManualEntryRequest {
   const { values } = form;
   // Metrics not shown are sent empty, so switching to a Swim clears a Run's climb.
-  const metricValues: Record<MetricField, number | null> = {
-    distance: null,
-    elevation_gain: null,
-    average_heart_rate: null,
+  const metricValues: Record<ManualMetricField, number | null> = {
+    ...MANUAL_METRIC_DEFAULTS,
   };
   for (const metric of shownMetrics) {
     const typed = values.metrics[metric.key] ?? "";
-    if (typed !== "" && isMetricField(metric.key))
+    if (typed !== "" && isManualMetricField(metric.key))
       metricValues[metric.key] = toStored(
         metric.kind,
         Number(typed),
@@ -228,6 +221,20 @@ function buildRequest(
     location: values.location.trim(),
   };
 }
+
+/** Whether a Metric key is one a Manual Entry can carry. */
+function isManualMetricField(key: string): key is ManualMetricField {
+  return isMetricField(key) && key in MANUAL_METRIC_DEFAULTS;
+}
+
+// The Metrics a Manual Entry can carry; the rest are only read from .FIT files.
+const MANUAL_METRIC_DEFAULTS = {
+  distance: null,
+  elevation_gain: null,
+  average_heart_rate: null,
+} as const;
+
+type ManualMetricField = keyof typeof MANUAL_METRIC_DEFAULTS;
 
 /** Typed value to stored SI value, by what the Metric measures. */
 function toStored(

@@ -590,6 +590,35 @@ export interface paths {
         patch: operations["workouts_partial_update"];
         trace?: never;
     };
+    "/api/workouts/{id}/fit-file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Stream the original file as a download.
+         *
+         *     The lookup starts from the viewer's own Workouts, so anyone else's
+         *     answers 404 whatever its Visibility (ADR-0003).
+         *
+         *     Args:
+         *         request: The signed-in User's request.
+         *         pk: The Workout's id.
+         *
+         *     Returns:
+         *         The file, as an attachment.
+         */
+        get: operations["workouts_fit_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workouts/activity-types/": {
         parameters: {
             query?: never;
@@ -654,6 +683,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workouts/uploads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accepts one .FIT file and creates its Processing Workout (FR-WKT-001, FR-WKT-006). */
+        post: operations["workouts_uploads_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -666,6 +712,7 @@ export interface components {
             color: string;
             icon: string;
             metrics: components["schemas"]["Metric"][];
+            cadence_unit: string;
             speed_display: components["schemas"]["SpeedDisplayEnum"];
             distance_units: components["schemas"]["DistanceUnits"];
             pace_distance: number;
@@ -713,6 +760,18 @@ export interface components {
         DistanceUnits: {
             metric: components["schemas"]["LengthUnitEnum"];
             imperial: components["schemas"]["LengthUnitEnum"];
+        };
+        /**
+         * @description A .FIT file to upload, with the uploader's choices (FR-WKT-001, FR-WKT-006).
+         *
+         *     Responses use WorkoutSerializer.
+         */
+        FitUploadRequest: {
+            /** Format: binary */
+            file: string;
+            visibility?: components["schemas"]["VisibilityEnum"];
+            /** @default  */
+            time_zone: string;
         };
         /** @description A Follow Request waiting for the viewer's answer (FR-SOC-003). */
         FollowRequest: {
@@ -804,9 +863,11 @@ export interface components {
          * @description * `length` - Length
          *     * `elevation` - Elevation
          *     * `heart_rate` - Heart rate
+         *     * `cadence` - Cadence
+         *     * `speed` - Speed
          * @enum {string}
          */
-        MetricKindEnum: "length" | "elevation" | "heart_rate";
+        MetricKindEnum: "length" | "elevation" | "heart_rate" | "cadence" | "speed";
         /** @description The text of a new Comment: 1 to 500 characters once trimmed (FR-INT-003). */
         NewCommentRequest: {
             body: string;
@@ -1042,6 +1103,20 @@ export interface components {
             readonly equipment: string;
             readonly source: components["schemas"]["WorkoutSourceEnum"];
             readonly processing_status: components["schemas"]["ProcessingStatusEnum"];
+            /** Maximum heart rate (bpm) */
+            readonly max_heart_rate: number | null;
+            /**
+             * Average cadence (per min)
+             * Format: double
+             */
+            readonly average_cadence: number | null;
+            /**
+             * Best speed (m/s)
+             * Format: double
+             */
+            readonly max_speed: number | null;
+            readonly failure_reason: string;
+            readonly duplicate_of: number | null;
             /** @default 0 */
             readonly like_count: number;
             /** @default 0 */
@@ -1772,6 +1847,27 @@ export interface operations {
             };
         };
     };
+    workouts_fit_file_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
     workouts_activity_types_list: {
         parameters: {
             query?: never;
@@ -1831,6 +1927,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedWorkoutList"];
+                };
+            };
+        };
+    };
+    workouts_uploads_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FitUploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workout"];
                 };
             };
         };

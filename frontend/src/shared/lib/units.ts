@@ -101,24 +101,41 @@ export function formatSpeed(seconds: number, metres: number, unit: LengthUnit) {
 /**
  * Shows one Metric's value by what it measures, the Metric's `kind` from the
  * Activity Type definition: lengths in the Activity Type's unit, elevation in
- * m or ft, heart rate in bpm.
+ * m or ft, heart rate in bpm, cadence in the type's cadence unit, and a speed
+ * as pace or speed as the type shows it.
  */
 export function formatMetric(
   kind: MetricKind,
   value: number,
-  { lengthUnit, units }: { lengthUnit: LengthUnit; units: UnitSystem },
+  display: MetricDisplay,
 ) {
-  return METRIC_FORMATTERS[kind](value, lengthUnit, units);
+  return METRIC_FORMATTERS[kind](value, display);
 }
 
 const METRIC_FORMATTERS: Record<
   MetricKind,
-  (value: number, lengthUnit: LengthUnit, units: UnitSystem) => string
+  (value: number, display: MetricDisplay) => string
 > = {
-  length: (value, lengthUnit) => formatDistance(value, lengthUnit),
-  elevation: (value, _lengthUnit, units) => formatElevation(value, units),
+  length: (value, { lengthUnit }) => formatDistance(value, lengthUnit),
+  elevation: (value, { units }) => formatElevation(value, units),
   heart_rate: (value) => `${String(Math.round(value))} bpm`,
+  cadence: (value, { cadenceUnit }) =>
+    `${String(Math.round(value))} ${cadenceUnit}`,
+  // A speed in m/s is that many metres in one second.
+  speed: (value, { lengthUnit, speedDisplay, paceDistance }) =>
+    speedDisplay === "pace"
+      ? formatPace(1, value, lengthUnit, paceDistance)
+      : formatSpeed(1, value, lengthUnit),
 };
+
+/** How the viewer's Activity Type shows Metrics, from its definition and their units. */
+export interface MetricDisplay {
+  lengthUnit: LengthUnit;
+  units: UnitSystem;
+  cadenceUnit: string;
+  speedDisplay: SpeedDisplay;
+  paceDistance: number;
+}
 
 const SHORT_UNITS: ReadonlySet<LengthUnit> = new Set(["m", "yd"]);
 const IMPERIAL_UNITS: ReadonlySet<LengthUnit> = new Set(["mi", "yd"]);
@@ -126,6 +143,7 @@ const IMPERIAL_UNITS: ReadonlySet<LengthUnit> = new Set(["mi", "yd"]);
 export type LengthUnit = components["schemas"]["LengthUnitEnum"];
 export type UnitSystem = components["schemas"]["UnitSystemEnum"];
 export type MetricKind = components["schemas"]["MetricKindEnum"];
+export type SpeedDisplay = components["schemas"]["SpeedDisplayEnum"];
 export type ElevationUnit = "m" | "ft";
 
 export interface DurationParts {

@@ -142,7 +142,13 @@ export function WorkoutPage() {
 
 /** The Activity Type's other recorded Metrics, e.g. Elevation Gain and heart rate. */
 function MetricList({ workout, activityType, units }: MetricListProps) {
-  const lengthUnit = activityType.distance_units[units];
+  const display = {
+    lengthUnit: activityType.distance_units[units],
+    units,
+    cadenceUnit: activityType.cadence_unit,
+    speedDisplay: activityType.speed_display,
+    paceDistance: activityType.pace_distance,
+  };
   const rows = activityType.metrics.flatMap((metric) => {
     // Distance is already among the quick Metrics above.
     if (metric.kind === "length") return [];
@@ -150,8 +156,12 @@ function MetricList({ workout, activityType, units }: MetricListProps) {
     if (value === null) return [];
     return [
       {
-        label: metric.name,
-        value: formatMetric(metric.kind, value, { lengthUnit, units }),
+        // A type that shows pace names its best speed as a pace.
+        label:
+          metric.kind === "speed" && activityType.speed_display === "pace"
+            ? "Best pace"
+            : metric.name,
+        value: formatMetric(metric.kind, value, display),
       },
     ];
   });

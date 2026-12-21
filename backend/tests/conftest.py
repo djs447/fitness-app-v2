@@ -1,16 +1,19 @@
 """Shared pytest fixtures for the API tests."""
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from django.conf import settings
 from django.core.cache import cache
+from django.core.files.storage import FileSystemStorage
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
 from accounts.models import User
 from tests.factories import UserFactory
+from workouts.models import Workout
 
 TEST_CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
@@ -70,3 +73,19 @@ def signed_in_client(api_client: APIClient, user: User) -> APIClient:
     api_client.get(reverse("accounts:csrf"))
     api_client.credentials(HTTP_X_CSRFTOKEN=api_client.cookies[settings.CSRF_COOKIE_NAME].value)
     return api_client
+
+
+@pytest.fixture(autouse=True)
+def private_fit_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FileSystemStorage:
+    """Store each test's .FIT files in its own temporary folder, never in FIT_FILES_ROOT.
+
+    Args:
+        tmp_path: pytest's per-test temporary directory.
+        monkeypatch: pytest's fixture for undoing the swap after the test.
+
+    Returns:
+        The storage the Workout's fit_file field now writes to.
+    """
+    storage = FileSystemStorage(location=tmp_path / "fit-files", base_url=None)
+    monkeypatch.setattr(Workout._meta.get_field("fit_file"), "storage", storage)
+    return storage
