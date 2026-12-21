@@ -1,6 +1,7 @@
 from django.db import models, transaction
 
 from accounts.models import User
+from interactions.managers.notifications import NotificationManager
 from social.constants import FollowStatus
 from social.exceptions import FollowRefusedError
 from social.managers.blocks import BlockManager
@@ -33,9 +34,12 @@ class FollowManager:
         if BlockManager.exists_between(follower, followed):
             raise FollowRefusedError("A Block stands between these Users.")
         status = FollowStatus.REQUESTED if followed.approve_followers else FollowStatus.ACCEPTED
-        follow, _ = Follow.objects.get_or_create(
+        follow, created = Follow.objects.get_or_create(
             follower=follower, followed=followed, defaults={"status": status}
         )
+        # A repeated Follow changes nothing, so it tells no one again.
+        if created:
+            NotificationManager.follow_made(follow)
         return follow
 
     @classmethod
@@ -89,8 +93,10 @@ class FollowManager:
             Follow.DoesNotExist: If no such request is waiting for this User.
         """
         follow = cls.pending_requests_for(followed).get(pk=request_id)
-        follow.status = FollowStatus.ACCEPTED
-        follow.save(update_fields=["status"])
+        with transaction.atomic():
+            follow.status = FollowStatus.ACCEPTED
+            follow.save(update_fields=["status"])
+            NotificationManager.requests_answered(Follow.objects.filter(pk=follow.pk))
         return follow
 
     @classmethod
@@ -121,6 +127,6 @@ class FollowManager:
             user.approve_followers = enabled
             user.save(update_fields=["approve_followers"])
             if not enabled:
-                Follow.objects.filter(followed=user, status=FollowStatus.REQUESTED).update(
-                    status=FollowStatus.ACCEPTED
-                )
+                pending = Follow.objects.filter(followed=user, status=FollowStatus.REQUESTED)
+                NotificationManager.requests_answered(pending)
+                pending.update(status=FollowStatus.ACCEPTED)

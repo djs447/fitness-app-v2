@@ -6,7 +6,8 @@ import factory
 from django.utils import timezone
 
 from accounts.models import User
-from interactions.models import Comment, Like
+from interactions.constants import NotificationKind
+from interactions.models import Comment, Like, Notification
 from social.constants import FollowStatus, Visibility
 from social.models import Block, Follow
 from workouts.constants import ProcessingStatus, WorkoutSource
@@ -129,3 +130,20 @@ class CommentFactory(factory.django.DjangoModelFactory[Comment]):
     author = factory.SubFactory(UserFactory)
     workout = factory.SubFactory(WorkoutFactory)
     body = factory.Faker("text", max_nb_chars=200)
+
+
+class NotificationFactory(factory.django.DjangoModelFactory[Notification]):
+    """Builds an unread Like Notification from one new User to another."""
+
+    class Meta:
+        model = Notification
+
+    class Params:
+        # Already seen by its recipient.
+        read = factory.Trait(read_at=factory.LazyFunction(timezone.now))
+
+    recipient = factory.SubFactory(UserFactory)
+    actor = factory.SubFactory(UserFactory)
+    kind = NotificationKind.LIKE
+    workout = factory.SubFactory(WorkoutFactory, owner=factory.SelfAttribute("..recipient"))
+    read_at = None

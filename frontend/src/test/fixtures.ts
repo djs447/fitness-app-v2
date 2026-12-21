@@ -153,7 +153,7 @@ export function buildComment(overrides: Partial<Comment> = {}): Comment {
 
 /**
  * Serves a signed-in session, the CSRF cookie, the Activity Types, an empty
- * Feed and no pending Follow Requests.
+ * Feed, no pending Follow Requests and no unread Notifications.
  */
 export function serveSignedInSession(user: CurrentUser = currentUser) {
   server.use(
@@ -172,6 +172,10 @@ export function serveSignedInSession(user: CurrentUser = currentUser) {
     // The header asks on every signed-in page; tests of the Followers menu serve their own.
     http.get("/api/social/follow-requests/", () =>
       HttpResponse.json({ count: 0, results: [] }),
+    ),
+    // The bell asks on every signed-in page; tests of the bell serve their own.
+    http.get("/api/interactions/notifications/unread-count/", () =>
+      HttpResponse.json({ unread_count: 0 }),
     ),
   );
 }

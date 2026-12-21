@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/sheet";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
+import { NotificationsBell } from "@/features/interactions/components/notifications-bell";
 import { FollowersMenu } from "@/features/social/components/followers-menu";
 import { Brand } from "@/shared/components/brand";
 import { cn } from "@/shared/lib/utils";
@@ -36,7 +37,8 @@ import { NAV_ITEMS } from "./nav-items";
 
 /**
  * The header for signed-in Users: the tabs, the Add Workout menu, the
- * Followers menu while Follow Requests wait, and an account menu with
+ * Followers menu while Follow Requests wait, the Notifications bell, and an
+ * account menu with
  * Settings and Sign out.
  * Below the small breakpoint the tabs move into a side menu.
  */
@@ -75,6 +77,7 @@ export function AppHeader() {
         <div className="ml-auto flex items-center gap-2">
           <AddWorkoutMenu />
           <FollowersMenu />
+          <NotificationsBell />
           <AccountMenu />
         </div>
       </div>

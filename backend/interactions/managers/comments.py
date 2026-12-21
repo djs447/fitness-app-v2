@@ -1,5 +1,6 @@
 from accounts.models import User
 from interactions.exceptions import CommentDeleteRefusedError, CommentsClosedError
+from interactions.managers.notifications import NotificationManager
 from interactions.models import Comment
 from workouts.models import Workout
 
@@ -28,7 +29,9 @@ class CommentManager:
         """
         if not workout.allow_comments:
             raise CommentsClosedError("Comments are turned off for this Workout.")
-        return Comment.objects.create(author=author, workout=workout, body=body)
+        comment = Comment.objects.create(author=author, workout=workout, body=body)
+        NotificationManager.comment_made(comment)
+        return comment
 
     @classmethod
     def can_delete(cls, viewer: User, comment: Comment) -> bool:
