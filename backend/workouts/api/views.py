@@ -9,7 +9,7 @@ from rest_framework.serializers import ListSerializer
 from rest_framework.views import APIView
 
 from accounts.models import User
-from social.managers.access import WorkoutAccess
+from social.managers.access import InteractionAccess, WorkoutAccess
 from workouts.activity_types import ACTIVITY_TYPES, ActivityType
 from workouts.api.pagination import StartTimeKeysetPagination
 from workouts.api.permissions import IsOwnerOrReadOnly
@@ -72,9 +72,10 @@ class WorkoutDetailView(generics.RetrieveUpdateDestroyAPIView[Workout]):
         """Start from the Workouts the viewer may see, so others answer 404.
 
         Returns:
-            The viewer's visible Workouts.
+            The viewer's visible Workouts, with their Like and Comment counts.
         """
-        return WorkoutAccess.visible_to(cast(User, self.request.user)).with_owner()
+        viewer = cast(User, self.request.user)
+        return InteractionAccess.with_counts(WorkoutAccess.visible_to(viewer).with_owner(), viewer)
 
 
 class MyWorkoutListView(generics.ListAPIView[Workout]):
@@ -87,9 +88,12 @@ class MyWorkoutListView(generics.ListAPIView[Workout]):
         """Start from the viewer's own Workouts.
 
         Returns:
-            Every Workout the signed-in User owns.
+            Every Workout the signed-in User owns, with their Like and Comment counts.
         """
-        return Workout.objects.filter(owner=cast(User, self.request.user)).with_owner()
+        viewer = cast(User, self.request.user)
+        return InteractionAccess.with_counts(
+            Workout.objects.filter(owner=viewer).with_owner(), viewer
+        )
 
     def list(self, request: Request) -> Response:
         """Return one page, with unfinished uploads above the first.
@@ -125,6 +129,8 @@ class FeedListView(generics.ListAPIView[Workout]):
         """Start from the Workouts in the signed-in User's Feed.
 
         Returns:
-            The Feed's Ready Workouts; the paginator orders them.
+            The Feed's Ready Workouts with their Like and Comment counts; the
+            paginator orders them.
         """
-        return FeedManager.workouts_for(cast(User, self.request.user))
+        viewer = cast(User, self.request.user)
+        return InteractionAccess.with_counts(FeedManager.workouts_for(viewer), viewer)

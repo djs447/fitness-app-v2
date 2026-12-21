@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
+import { cursorOf } from "@/shared/lib/cursor";
 
 import { socialQueryKeys } from "./query-keys";
 
@@ -27,9 +28,4 @@ async function fetchPage(text: string, cursor: string | undefined) {
       `Could not search for people (HTTP ${String(response.status)}).`,
     );
   return data;
-}
-
-function cursorOf(next: string | null | undefined) {
-  if (!next) return undefined;
-  return new URL(next, location.origin).searchParams.get("cursor") ?? undefined;
 }

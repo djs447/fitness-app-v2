@@ -1,7 +1,9 @@
 import { useId } from "react";
 import { Link } from "react-router";
 
+import { WorkoutCardInteractions } from "@/features/interactions/components/workout-card-interactions";
 import { UserAvatar } from "@/shared/components/user-avatar";
+import { nameOf } from "@/shared/lib/names";
 import { formatWorkoutStart } from "@/shared/lib/time";
 import type { UnitSystem } from "@/shared/lib/units";
 
@@ -12,8 +14,9 @@ import { WorkoutStats } from "./workout-stats";
 
 /**
  * One Workout in the Feed or My Workouts (FR-FEED-005): who, when and where,
- * the title and Activity Type, and the quick Metrics. A Processing or Failed
- * upload shows as a placeholder its owner alone sees (FR-WKT-008).
+ * the title and Activity Type, the quick Metrics, and a last row of Like and
+ * Comment. A Processing or Failed upload shows as a placeholder its owner
+ * alone sees, and takes no Likes or Comments (FR-WKT-008).
  */
 export function WorkoutCard({
   workout,
@@ -22,7 +25,7 @@ export function WorkoutCard({
 }: WorkoutCardProps) {
   const titleId = useId();
   const activityType = activityTypes.byKey.get(workout.activity_type ?? "");
-  const ownerName = workout.owner.display_name || workout.owner.username;
+  const ownerName = nameOf(workout.owner);
 
   if (workout.processing_status !== "ready" || !activityType)
     return <PlaceholderCard workout={workout} />;
@@ -68,6 +71,7 @@ export function WorkoutCard({
           {workout.description}
         </p>
       )}
+      <WorkoutCardInteractions workout={workout} />
     </article>
   );
 }

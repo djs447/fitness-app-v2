@@ -128,6 +128,10 @@ class WorkoutSerializer(serializers.ModelSerializer[Workout]):
         choices=activity_type_choices(), allow_null=True, read_only=True
     )
     start_local = LocalDateTimeField(allow_null=True, read_only=True)
+    # Annotated by InteractionAccess.with_counts(); a Workout just created has none yet.
+    like_count = serializers.IntegerField(read_only=True, default=0)
+    comment_count = serializers.IntegerField(read_only=True, default=0)
+    viewer_has_liked = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = Workout
@@ -139,6 +143,9 @@ class WorkoutSerializer(serializers.ModelSerializer[Workout]):
             "equipment",
             "source",
             "processing_status",
+            "like_count",
+            "comment_count",
+            "viewer_has_liked",
         )
         read_only_fields = fields
 

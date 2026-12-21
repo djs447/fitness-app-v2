@@ -2,6 +2,9 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/features/auth/hooks/use-current-user";
+import { LikeButton } from "@/features/interactions/components/like-button";
+import { LikersDialog } from "@/features/interactions/components/likers-dialog";
+import { WorkoutComments } from "@/features/interactions/components/workout-comments";
 import { OwnerFollowControls } from "@/features/social/components/owner-follow-controls";
 import { PageNotice } from "@/shared/components/page-notice";
 import { PageShell } from "@/shared/components/page-shell";
@@ -23,6 +26,7 @@ import { metricValueOf, type Workout, useWorkout } from "../hooks/use-workout";
 /**
  * The Workout page: its summary (FR-MET-003). Its owner can edit a Manual
  * Entry and delete any Workout; anyone else can Follow or Block the owner.
+ * Everyone who can see it can Like it and read and add Comments.
  * Charts and the map come with FIT Uploads.
  */
 export function WorkoutPage() {
@@ -121,6 +125,17 @@ export function WorkoutPage() {
           />
         </div>
       )}
+      <div className="flex items-center gap-1 border-t pt-2">
+        <LikeButton
+          workoutId={workout.data.id}
+          isLiked={workout.data.viewer_has_liked}
+        />
+        <LikersDialog
+          workoutId={workout.data.id}
+          likeCount={workout.data.like_count}
+        />
+      </div>
+      <WorkoutComments workout={workout.data} />
     </PageShell>
   );
 }
